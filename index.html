@@ -1,0 +1,991 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<script>window.__fbReady=new Promise(function(r){window.__fbResolve=r});</script>
+<div id="authbar" style="background:#fff3d1;color:#5a4300;font:14px system-ui,sans-serif;padding:8px 14px;text-align:center">Loading…</div>
+<title>Pantry Supply Hub</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap">
+<style>
+/* Layout concept: a sticky header with three role tabs. Each role gets a working screen laid out like a warehouse pick list: dense rows, big steppers, and need-level tags that read like pallet labels. */
+:root{
+  --font-display:"Barlow Condensed","Arial Narrow","Roboto Condensed",system-ui,sans-serif;
+  --font-body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --bg:#ECF0EE; --surface:#FFFFFF; --surface-2:#F3F6F4;
+  --ink:#15211E; --ink-2:#4B5C57;
+  --line:#D3DBD8; --line-strong:#8FA09A;
+  --brand:#1F3A5F; --brand-ink:#FFFFFF;
+  --urgent:#B3261E; --urgent-bg:#FBE7E5;
+  --needed:#8A5700; --needed-bg:#FBF0D3;
+  --stocked:#1E6A42; --stocked-bg:#DEF2E6;
+  --full:#43586F; --full-bg:#E4EBF3;
+  --danger:#B3261E;
+  --scrim:rgba(10,20,17,.55);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1614; --surface:#16221F; --surface-2:#1C2B27;
+    --ink:#E7EFEC; --ink-2:#9FB2AB;
+    --line:#2B3C37; --line-strong:#5F746D;
+    --brand:#A9C7F5; --brand-ink:#0D1B2F;
+    --urgent:#FF9A92; --urgent-bg:#3B1E1C;
+    --needed:#F4C969; --needed-bg:#3A2D10;
+    --stocked:#86D9A8; --stocked-bg:#143222;
+    --full:#B0C4DB; --full-bg:#202E40;
+    --danger:#FF9A92; --scrim:rgba(0,0,0,.7);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1614; --surface:#16221F; --surface-2:#1C2B27;
+  --ink:#E7EFEC; --ink-2:#9FB2AB;
+  --line:#2B3C37; --line-strong:#5F746D;
+  --brand:#A9C7F5; --brand-ink:#0D1B2F;
+  --urgent:#FF9A92; --urgent-bg:#3B1E1C;
+  --needed:#F4C969; --needed-bg:#3A2D10;
+  --stocked:#86D9A8; --stocked-bg:#143222;
+  --full:#B0C4DB; --full-bg:#202E40;
+  --danger:#FF9A92; --scrim:rgba(0,0,0,.7);
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--bg); color:var(--ink);
+  font:400 16px/1.45 var(--font-body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:0 64px;
+}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3,p{margin:0}
+h1{font:700 clamp(34px,6vw,56px)/1 var(--font-display);text-wrap:balance;letter-spacing:-.005em}
+h2{font:700 26px/1.1 var(--font-display)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.meta{color:var(--ink-2);font-size:14px}
+.lede{color:var(--ink-2);font-size:18px;max-width:62ch;margin-top:12px}
+.col{max-width:1120px;margin-inline:auto}
+
+/* header */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;padding-block:14px 12px;border-bottom:2px solid var(--ink)}
+.brand{display:flex;flex-direction:column;gap:2px;min-width:0}
+.brand-name{font:700 28px/1 var(--font-display);text-transform:uppercase;letter-spacing:.05em}
+.brand-sub{font-size:13px;color:var(--ink-2)}
+.tabs{display:flex}
+.tabs button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:7px 16px 8px;min-height:48px;background:var(--surface);border:2px solid var(--ink);margin-left:-2px;cursor:pointer;position:relative;text-align:left}
+.tabs button:first-child{margin-left:0}
+.tabs button[aria-current="page"]{background:var(--ink);color:var(--bg)}
+.t-name{font:600 19px/1.1 var(--font-display);text-transform:uppercase;letter-spacing:.05em}
+.t-for{font-size:12px;opacity:.78}
+.t-count{position:absolute;top:-10px;right:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--urgent);color:#fff;font:700 14px/22px var(--font-display);text-align:center}
+:root[data-theme="dark"] .t-count{color:#2a0907}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .t-count{color:#2a0907}}
+
+.banner{margin-top:12px;padding:10px 14px;background:var(--needed-bg);color:var(--needed);border:1px solid currentColor;font-weight:500}
+.view{padding-top:28px}
+.view-head{margin-bottom:20px}
+
+/* controls */
+.field{display:block;width:100%;min-height:44px;padding:8px 12px;background:var(--surface);color:var(--ink);border:2px solid var(--line-strong);border-radius:2px;font-size:16px}
+textarea.field{resize:vertical}
+label{font-weight:600;font-size:14px;display:block;margin-bottom:4px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;font:600 18px/1 var(--font-display);letter-spacing:.05em;text-transform:uppercase;background:var(--brand);color:var(--brand-ink);border:2px solid var(--brand);border-radius:2px;cursor:pointer}
+.btn:hover{filter:brightness(1.12)}
+.btn.ghost{background:transparent;color:var(--brand)}
+.btn.ghost:hover{background:var(--surface-2);filter:none}
+.btn.small{min-height:38px;padding:0 14px;font-size:16px}
+.btn.danger{background:transparent;color:var(--danger);border-color:var(--danger)}
+.btn[disabled]{opacity:.45;cursor:not-allowed;filter:none}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:20px}
+.toolbar>*{min-width:0}
+.toolbar .grow{flex:1 1 240px}
+.toolbar .sel{flex:0 1 200px}
+.check{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:500;font-size:15px;margin:0}
+.check input{width:20px;height:20px;accent-color:var(--brand)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 6px;scrollbar-width:thin}
+.chip{flex:none;min-height:36px;padding:0 14px;border:1px solid var(--line-strong);background:var(--surface);cursor:pointer;font-size:15px;font-weight:500;border-radius:2px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+.stepper{display:inline-flex;border:2px solid var(--ink);background:var(--surface)}
+.stepper button{width:44px;min-height:44px;border:0;background:var(--surface);font:600 26px/1 var(--font-display);cursor:pointer}
+.stepper button:hover{background:var(--surface-2)}
+.stepper input{width:72px;min-height:44px;border:0;border-inline:2px solid var(--ink);background:var(--surface);text-align:center;font-weight:600;font-size:18px;font-variant-numeric:tabular-nums;padding:0;-moz-appearance:textfield;appearance:textfield}
+.stepper input::-webkit-inner-spin-button,.stepper input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.stepper.sm button{width:36px;min-height:36px;font-size:22px}
+.stepper.sm input{width:56px;min-height:36px;font-size:16px}
+
+/* need-level tags */
+.lv{display:inline-flex;align-items:center;gap:7px;padding:5px 9px 5px 8px;font:700 14px/1 var(--font-display);letter-spacing:.09em;text-transform:uppercase;border-radius:2px;white-space:nowrap}
+.lv::before{content:"";width:9px;height:9px;background:currentColor;flex:none}
+.lv.lv-urgent{color:var(--urgent);background:var(--urgent-bg)}
+.lv.lv-needed{color:var(--needed);background:var(--needed-bg)}
+.lv.lv-needed::before{transform:rotate(45deg) scale(.95)}
+.lv.lv-stocked{color:var(--stocked);background:var(--stocked-bg)}
+.lv.lv-stocked::before{border-radius:50%}
+.lv.lv-full{color:var(--full);background:var(--full-bg)}
+.lv.lv-full::before{border-radius:50%;background:transparent;box-shadow:inset 0 0 0 2px currentColor}
+.c-urgent{--lvc:var(--urgent)} .c-needed{--lvc:var(--needed)} .c-stocked{--lvc:var(--stocked)} .c-full{--lvc:var(--full)}
+.st{display:inline-flex;padding:4px 9px;font:700 14px/1 var(--font-display);letter-spacing:.09em;text-transform:uppercase;border-radius:2px;white-space:nowrap}
+.st-submitted{color:var(--needed);background:var(--needed-bg)}
+.st-approved{color:var(--full);background:var(--full-bg)}
+.st-packed{color:var(--stocked);background:var(--stocked-bg)}
+.st-pickedup{color:var(--ink-2);background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line-strong)}
+.st-declined{color:var(--urgent);background:var(--urgent-bg)}
+
+.list{list-style:none;margin:0;padding:0}
+.empty{padding:20px 0;color:var(--ink-2)}
+.exp.warn{color:var(--needed);font-weight:600}
+.exp.bad{color:var(--urgent);font-weight:600}
+
+/* public needs */
+.needgrid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:0 40px;align-items:start}
+.needmain{grid-column:1;grid-row:1;min-width:0}
+.dropcard{grid-column:2;grid-row:1;position:sticky;top:calc(env(safe-area-inset-top,0px) + 100px);background:var(--surface);border:2px solid var(--ink);padding:18px;display:flex;flex-direction:column;gap:10px}
+.dropcard p{font-size:16px}
+.dropcard p+p{margin-top:2px}
+.need-sec{margin-top:36px}
+.sec-h{display:flex;align-items:baseline;gap:12px;font:700 32px/1.1 var(--font-display);padding-left:12px;border-left:6px solid var(--lvc)}
+.sec-h .count{font:600 20px/1 var(--font-display);color:var(--ink-2);font-variant-numeric:tabular-nums}
+.sec-sub{margin:4px 0 8px 18px}
+.need-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,300px);gap:6px 24px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);content-visibility:auto;contain-intrinsic-size:auto 64px}
+.need-name{font-weight:600;font-size:18px}
+.meter{height:10px;background:var(--surface-2);border:1px solid var(--line-strong)}
+.meter i{display:block;height:100%;background:var(--lvc)}
+.meter-text{margin-top:4px;font-size:14px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.hold{margin-top:36px;border-top:2px solid var(--ink)}
+.hold summary{cursor:pointer;padding:14px 0;font:700 24px/1.1 var(--font-display);display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.hold-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 24px;padding-bottom:12px}
+.hold-grid li{padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+
+/* pantry request */
+.reqgrid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:40px;align-items:start}
+.reqmain{min-width:0}
+.pantry-pick{max-width:420px}
+.myreqs{margin-top:16px;border:1px solid var(--line-strong);background:var(--surface)}
+.myreqs summary{cursor:pointer;padding:12px 14px;font-weight:600}
+.myreqs .body{padding:0 14px 12px}
+.mini-req{padding:10px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:4px}
+.mini-req .top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.cat-h{font:700 20px/1.1 var(--font-display);letter-spacing:.07em;text-transform:uppercase;color:var(--ink-2);margin-top:26px;padding-bottom:5px;border-bottom:2px solid var(--ink)}
+.pick-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);content-visibility:auto;contain-intrinsic-size:auto 64px}
+.pick-name{font-weight:600;font-size:17px}
+.tag{display:inline-block;margin-left:8px;padding:1px 7px;font-size:12px;font-weight:600;border-radius:2px}
+.tag.plenty{color:var(--stocked);background:var(--stocked-bg)}
+.tag.limited{color:var(--needed);background:var(--needed-bg)}
+.cart{position:sticky;top:calc(env(safe-area-inset-top,0px) + 100px);background:var(--surface);border:2px solid var(--ink);padding:18px;display:flex;flex-direction:column;gap:14px;max-height:calc(100dvh - 120px);overflow:auto}
+.cart-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.cart-close{display:none}
+.cart-line{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.cl-name{font-weight:600;display:flex;flex-direction:column;min-width:0}
+.cl-name .meta{font-weight:400}
+.x{width:32px;height:36px;background:none;border:0;font-size:24px;line-height:1;cursor:pointer;color:var(--ink-2)}
+.cartbar{display:none}
+
+/* warehouse */
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:4px}
+.stat{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:12px 14px;min-height:92px;background:var(--surface);border:2px solid var(--line-strong);border-radius:2px;cursor:pointer;text-align:left}
+.stat .n{font:700 46px/1 var(--font-display);font-variant-numeric:tabular-nums;color:var(--lvc,var(--ink))}
+.stat .l{font-size:14px;font-weight:600}
+.stat.on{border-color:var(--ink);box-shadow:inset 0 -6px 0 var(--lvc,var(--ink))}
+.stat.brandc{--lvc:var(--brand)}
+.subtabs{display:flex;gap:0;margin-top:28px;border-bottom:2px solid var(--ink);overflow-x:auto}
+.subtabs button{flex:none;min-height:44px;padding:0 20px;background:transparent;border:2px solid transparent;border-bottom:0;font:600 19px/1 var(--font-display);text-transform:uppercase;letter-spacing:.05em;cursor:pointer;margin-bottom:-2px}
+.subtabs button.on{background:var(--bg);border-color:var(--ink);border-bottom:2px solid var(--bg)}
+.inv-row{display:grid;grid-template-columns:minmax(0,1fr) 138px auto auto;grid-template-areas:"main lv step edit";gap:8px 16px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);content-visibility:auto;contain-intrinsic-size:auto 72px}
+.inv-main{grid-area:main;min-width:0}
+.inv-lv{grid-area:lv;display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.inv-step{grid-area:step}
+.inv-edit{grid-area:edit}
+.inv-name{font-weight:600;font-size:17px}
+.pinned{font-size:12px;color:var(--ink-2)}
+.req-card{background:var(--surface);border:2px solid var(--line-strong);padding:16px;margin-top:14px;display:flex;flex-direction:column;gap:10px}
+.req-card .top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.req-card h3{font:700 24px/1.1 var(--font-display)}
+.req-lines li{display:flex;justify-content:space-between;gap:16px;padding:6px 0;border-top:1px solid var(--line);font-size:15px}
+.req-lines .stk{color:var(--ink-2);font-size:13px;white-space:nowrap}
+.req-lines .stk.short{color:var(--urgent);font-weight:600}
+.req-note{font-size:15px;padding:8px 10px;background:var(--surface-2);border-left:3px solid var(--line-strong)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+.settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px;margin-top:24px}
+.settings-grid section{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.settings-grid .field{width:100%}
+.p-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.settings-grid ul{width:100%}
+.inline-form{display:flex;flex-wrap:wrap;gap:10px;width:100%}
+.inline-form .field{flex:1 1 180px;width:auto}
+
+dialog{width:min(540px,calc(100% - 32px));padding:0;background:var(--surface);color:var(--ink);border:2px solid var(--ink);border-radius:2px}
+dialog::backdrop{background:var(--scrim)}
+.dlg-body{padding:20px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.dlg-body .full{grid-column:1/-1}
+.dlg-body h2{grid-column:1/-1}
+.dlg-foot{display:flex;flex-wrap:wrap;gap:10px;padding:14px 20px;border-top:1px solid var(--line);justify-content:flex-end}
+.dlg-foot .left{margin-right:auto}
+
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:30;max-width:min(520px,calc(100% - 32px));padding:12px 18px;background:var(--ink);color:var(--bg);font-weight:500;border-radius:2px}
+.foot{margin-top:56px;padding-top:14px;border-top:1px solid var(--line-strong);font-size:13px;color:var(--ink-2)}
+
+@media (max-width:860px){
+  .needgrid{grid-template-columns:minmax(0,1fr)}
+  .needmain{grid-row:2}
+  .dropcard{grid-column:1;grid-row:1;position:static;margin-bottom:24px}
+  .reqgrid{grid-template-columns:minmax(0,1fr)}
+  .cart{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:20;max-height:86dvh;border-inline:0;border-bottom:0;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));transform:translateY(105%);visibility:hidden;transition:transform .2s ease,visibility 0s .2s}
+  .cart.open{transform:none;visibility:visible;transition:transform .2s ease}
+  .cart-close{display:inline-flex}
+  .cartbar.on{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:15;justify-content:space-between;align-items:center;gap:12px;padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:var(--ink);color:var(--bg)}
+  .cartbar .btn{background:var(--bg);color:var(--ink);border-color:var(--bg)}
+  body.has-cartbar .toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  body.has-cartbar{padding-block:0 110px}
+}
+@media (max-width:700px){
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stat:last-child{grid-column:1/-1}
+  .inv-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"main edit" "lv step"}
+  .need-row{grid-template-columns:minmax(0,1fr)}
+  .settings-grid{grid-template-columns:minmax(0,1fr)}
+  .dlg-body{grid-template-columns:1fr}
+}
+@media (max-width:560px){
+  .bar{align-items:stretch}
+  .tabs{width:100%}
+  .tabs button{flex:1 1 0;min-width:0;padding:7px 10px 8px}
+  .t-for{display:none}
+  .t-name{font-size:17px;letter-spacing:.03em}
+  .brand-name{font-size:24px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<header class="bar col">
+  <div class="brand"><span class="brand-name">Pantry Supply Hub</span><span class="brand-sub">Food bank warehouse</span></div>
+  <nav class="tabs" aria-label="Choose a screen">
+    <button type="button" data-view="needed"><span class="t-name">Most needed</span><span class="t-for">For donors</span></button>
+    <button type="button" data-view="request"><span class="t-name">Pantry request</span><span class="t-for">For partner pantries</span></button>
+    <button type="button" data-view="warehouse"><span class="t-name">Warehouse</span><span class="t-for">Staff &amp; volunteers</span><span class="t-count" id="newCount" hidden></span></button>
+  </nav>
+</header>
+<div id="banner" class="banner col" role="status" hidden></div>
+
+<main class="col">
+  <!-- DONORS -->
+  <section id="v-needed" class="view" hidden>
+    <div class="needgrid">
+      <aside class="dropcard" aria-labelledby="dropH">
+        <h2 id="dropH">Where to drop off</h2>
+        <div id="dropBody"></div>
+      </aside>
+      <div class="needmain">
+        <h1>What we need most right now</h1>
+        <p class="lede" id="needLede">Loading the warehouse inventory…</p>
+        <div class="toolbar">
+          <div class="grow"><label class="sr" for="needQ">Search items</label><input id="needQ" class="field" type="search" placeholder="Search items, for example peanut butter" autocomplete="off"></div>
+        </div>
+        <div class="chips" id="needChips" role="group" aria-label="Filter by category"></div>
+        <div id="needLists"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PANTRIES -->
+  <section id="v-request" class="view" hidden>
+    <div class="view-head">
+      <h1>Request supplies</h1>
+      <p class="lede">Choose your pantry, add what you need, and send it to the warehouse. Quantities shown are what is on the shelves right now.</p>
+    </div>
+    <div class="reqgrid">
+      <div class="reqmain">
+        <div class="pantry-pick"><label for="pantrySel">Your pantry</label><select id="pantrySel" class="field"></select></div>
+        <details class="myreqs" id="myReqs"><summary id="myReqsSum">Your requests</summary><div class="body" id="myReqsBody"></div></details>
+        <div class="toolbar">
+          <div class="grow"><label class="sr" for="reqQ">Search items</label><input id="reqQ" class="field" type="search" placeholder="Search items" autocomplete="off"></div>
+          <label class="check" for="reqStock"><input id="reqStock" type="checkbox" checked>In stock only</label>
+        </div>
+        <div class="chips" id="reqChips" role="group" aria-label="Filter by category"></div>
+        <div id="pickList"></div>
+      </div>
+      <aside class="cart" id="cart" aria-labelledby="cartH">
+        <div class="cart-head"><h2 id="cartH">Your request</h2><button type="button" class="btn ghost small cart-close" id="cartClose">Close</button></div>
+        <div id="cartLines"></div>
+        <div><label for="pickup">Preferred pickup day (optional)</label><input id="pickup" class="field" type="date"></div>
+        <div><label for="note">Note for the warehouse (optional)</label><textarea id="note" class="field" rows="3"></textarea></div>
+        <button type="button" class="btn" id="submitReq">Send request</button>
+        <p class="meta" id="submitHint"></p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- WAREHOUSE -->
+  <section id="v-warehouse" class="view" hidden>
+    <div class="view-head">
+      <h1>Warehouse</h1>
+      <p class="lede">Update counts as stock comes in and goes out. Need levels follow the counts, and you can pin a level when you know better.</p>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="subtabs" role="group" aria-label="Warehouse sections">
+      <button type="button" data-sub="inv">Inventory</button>
+      <button type="button" data-sub="req" id="subReq">Requests</button>
+      <button type="button" data-sub="set">Settings</button>
+    </div>
+
+    <div id="wh-inv">
+      <div class="toolbar">
+        <div class="grow"><label for="invQ">Search</label><input id="invQ" class="field" type="search" placeholder="Search items or categories" autocomplete="off"></div>
+        <div class="sel"><label for="invCat">Category</label><select id="invCat" class="field"></select></div>
+        <div class="sel"><label for="invSort">Sort by</label><select id="invSort" class="field">
+          <option value="priority">Most urgent first</option><option value="name">Name A to Z</option><option value="expiry">Expiring soonest</option></select></div>
+        <button type="button" class="btn" id="addItem">Add item</button>
+      </div>
+      <p class="meta" id="invMeta" style="margin-top:12px"></p>
+      <ul class="list" id="invList"></ul>
+      <div id="invMore"></div>
+    </div>
+
+    <div id="wh-req" hidden>
+      <div class="chips" id="reqFilters" role="group" aria-label="Filter requests"></div>
+      <div id="whReqList"></div>
+    </div>
+
+    <div id="wh-set" hidden>
+      <div class="settings-grid">
+        <section>
+          <h2>Drop-off details</h2>
+          <p class="meta">Shown on the public Most needed page. Each line becomes its own row.</p>
+          <label class="sr" for="dropText">Drop-off details</label>
+          <textarea id="dropText" class="field" rows="6"></textarea>
+          <button type="button" class="btn" id="dropSave">Save details</button>
+        </section>
+        <section>
+          <h2>Partner pantries</h2>
+          <p class="meta">Pantries on this list can send requests.</p>
+          <ul class="list" id="pantryList"></ul>
+          <form id="pantryForm" class="inline-form">
+            <label class="sr" for="pName">Pantry name</label><input id="pName" class="field" placeholder="Pantry name" autocomplete="off">
+            <label class="sr" for="pContact">Contact</label><input id="pContact" class="field" placeholder="Contact (optional)" autocomplete="off">
+            <button type="submit" class="btn">Add pantry</button>
+          </form>
+        </section>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="col foot">Prototype with sample inventory. The three tabs stand in for separate logins for donors, pantries and staff. Share the link ending in #needed with donors and #warehouse with your team.</footer>
+
+<div class="cartbar" id="cartBar"><span id="cartBarText">0 items</span><button type="button" class="btn small" id="cartOpen">Review request</button></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<dialog id="itemDlg" aria-labelledby="dlgTitle">
+  <form id="itemForm" novalidate>
+    <div class="dlg-body">
+      <h2 id="dlgTitle">Add item</h2>
+      <div class="full"><label for="fName">Item name</label><input id="fName" class="field" autocomplete="off"></div>
+      <div><label for="fCat">Category</label><input id="fCat" class="field" list="catList" autocomplete="off"><datalist id="catList"></datalist></div>
+      <div><label for="fUnit">Counted in</label><input id="fUnit" class="field" list="unitList" autocomplete="off"><datalist id="unitList"><option value="cases"><option value="lbs"><option value="boxes"><option value="bags"><option value="packs"><option value="jars"><option value="bottles"><option value="units"></datalist></div>
+      <div><label for="fQty">On hand now</label><input id="fQty" class="field" type="number" min="0" inputmode="numeric"></div>
+      <div><label for="fPar">Goal on hand</label><input id="fPar" class="field" type="number" min="1" inputmode="numeric"></div>
+      <div><label for="fExp">Best by date (optional)</label><input id="fExp" class="field" type="date"></div>
+      <div><label for="fPin">Need level</label><select id="fPin" class="field"><option value="">Automatic from counts</option><option value="urgent">Urgent</option><option value="needed">Needed</option><option value="stocked">Stocked</option><option value="full">Not needed</option></select></div>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="btn danger small left" id="dlgRemove" hidden>Remove item</button>
+      <button type="button" class="btn ghost" id="dlgCancel">Cancel</button>
+      <button type="submit" class="btn" id="dlgSave">Save item</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+
+/* ---------- tiny DOM helper ---------- */
+function h(tag,props){
+  var e=document.createElement(tag);
+  if(props){for(var k in props){var v=props[k]; if(v==null||v===false) continue;
+    if(k==='class') e.className=v; else if(k==='text') e.textContent=v;
+    else if(k==='style') Object.assign(e.style,v);
+    else if(k.indexOf('on')===0) e.addEventListener(k.slice(2),v);
+    else if(v===true) e.setAttribute(k,''); else e.setAttribute(k,v);}}
+  for(var i=2;i<arguments.length;i++){add(e,arguments[i]);}
+  return e;
+}
+function add(e,kid){
+  if(kid==null||kid===false) return;
+  if(Array.isArray(kid)){kid.forEach(function(x){add(e,x)});return;}
+  e.append(kid.nodeType?kid:document.createTextNode(String(kid)));
+}
+
+/* ---------- levels and helpers ---------- */
+var LEVELS=['urgent','needed','stocked','full'];
+var LV_LABEL={urgent:'Urgent',needed:'Needed',stocked:'Stocked',full:'Not needed'};
+var ST_LABEL={submitted:'New',approved:'Approved',packed:'Packed',pickedup:'Picked up',declined:'Declined'};
+function num(n){return Number(n)||0}
+function fmt(n){return num(n).toLocaleString()}
+function plural(n,w){return n+' '+w+(n===1?'':'s')}
+function ratio(it){return num(it.qty)/Math.max(1,num(it.par))}
+function derive(it){var r=ratio(it); return r<=0.25?'urgent':r<0.6?'needed':r<=1.5?'stocked':'full'}
+function level(it){return (it.pin&&LEVELS.indexOf(it.pin)>=0)?it.pin:derive(it)}
+var TODAY=new Date(); TODAY.setHours(0,0,0,0);
+function daysUntil(iso){if(!iso) return null; var t=Date.parse(iso+'T00:00:00'); if(isNaN(t)) return null; return Math.round((t-TODAY.getTime())/864e5)}
+function fmtDate(iso){var t=new Date(iso+'T00:00:00'); return isNaN(t)?'':t.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}
+function fmtDay(iso){var t=new Date(iso); return isNaN(t)?'':t.toLocaleDateString(undefined,{month:'short',day:'numeric'})}
+function expInfo(iso){
+  var d=daysUntil(iso); if(d==null) return null;
+  if(d<0) return {text:'Expired '+plural(-d,'day')+' ago',cls:'bad'};
+  if(d===0) return {text:'Expires today',cls:'bad'};
+  if(d<=30) return {text:'Expires in '+plural(d,'day'),cls:'warn'};
+  return {text:'Best by '+fmtDate(iso),cls:''};
+}
+function norm(id,d){
+  return {id:id,name:String(d.name||'Unnamed item'),category:String(d.category||'Other'),unit:String(d.unit||'units'),
+    qty:Math.max(0,num(d.qty)),par:Math.max(1,num(d.par)||1),expires:d.expires||'',pin:d.pin||''};
+}
+
+/* ---------- state ---------- */
+var db=null, slowTimer=0;
+var state={items:[],byId:new Map(),pantries:[],requests:[],settings:null,
+  loaded:{items:false,pantries:false,requests:false,settings:false},noDb:false,slow:false,err:'',
+  view:'needed',
+  need:{q:'',cat:'',more:{urgent:40,needed:40}},
+  req:{q:'',cat:'',stock:true,limit:80,pantry:'',sheet:false},
+  wh:{tab:'inv',q:'',cat:'',level:'',sort:'priority',limit:100,reqFilter:'open'}};
+var cart=new Map(), draft=new Map(), timers=new Map(), rowEls=new Map(), busy=new Set();
+try{state.req.pantry=localStorage.getItem('psh-pantry')||''}catch(e){}
+
+function eff(){return state.items.map(function(it){return draft.has(it.id)?Object.assign({},it,{qty:draft.get(it.id)}):it})}
+function cats(list){var s={}; list.forEach(function(it){s[it.category]=1}); return Object.keys(s).sort(function(a,b){return a.localeCompare(b)})}
+function matcher(q,cat){
+  q=(q||'').trim().toLowerCase();
+  return function(it){return (!cat||it.category===cat)&&(!q||it.name.toLowerCase().indexOf(q)>=0||it.category.toLowerCase().indexOf(q)>=0)};
+}
+function countLevels(list){var c={urgent:0,needed:0,stocked:0,full:0}; list.forEach(function(it){c[level(it)]++}); return c}
+function newCount(){return state.requests.filter(function(r){return r.status==='submitted'}).length}
+
+/* ---------- writes ---------- */
+var writeQ=new Map();
+function enqueue(key,fn){
+  var prev=writeQ.get(key)||Promise.resolve();
+  var run=prev.catch(function(){}).then(fn);
+  writeQ.set(key,run.catch(function(){}));
+  return run;
+}
+function errMsg(e){
+  var c=e&&e.code;
+  if(c==='invalid_argument') return 'You do not have permission to change this.';
+  if(c==='quota_exceeded') return 'Storage is full. Remove some records and try again.';
+  if(c==='resource_exhausted') return 'Too many changes at once. Wait a moment and try again.';
+  return 'Could not save. Check your connection and try again.';
+}
+var toastT=0;
+function toast(msg){var t=$('#toast'); t.textContent=msg; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(function(){t.hidden=true},3800)}
+
+/* ---------- focus-preserving render ---------- */
+function keepFocus(fn){
+  var a=document.activeElement, key=a&&a.dataset?a.dataset.focus:null, s=null, e=null;
+  try{s=a.selectionStart; e=a.selectionEnd}catch(_){}
+  fn();
+  if(key){var el=document.querySelector('[data-focus="'+key+'"]'); if(el){el.focus({preventScroll:true}); try{if(s!=null) el.setSelectionRange(s,e)}catch(_){}}}
+}
+var raf=0;
+function renderSoon(){if(raf) return; raf=requestAnimationFrame(function(){raf=0; render()})}
+function render(){
+  keepFocus(function(){
+    renderHeader();
+    if(state.view==='needed') renderNeeded();
+    else if(state.view==='request') renderRequest();
+    else renderWarehouse();
+  });
+}
+
+function renderHeader(){
+  if(!allowed(state.view)) state.view='needed';
+  $$('.tabs button').forEach(function(b){
+    b.hidden=!allowed(b.dataset.view);
+    if(b.dataset.view===state.view) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
+  });
+  ['needed','request','warehouse'].forEach(function(v){$('#v-'+v).hidden=(v!==state.view)});
+  var n=newCount(), c=$('#newCount'); c.hidden=!n; c.textContent=n;
+  var b=$('#banner');
+  if(state.noDb){b.hidden=false; b.textContent='Couldn’t connect to the database. Check firebase-config.js and the setup steps in the README.';}
+  else if(state.slow&&!state.loaded.items){b.hidden=false; b.textContent='Still trying to reach the inventory. The list below may be out of date.';}
+  else if(state.err==='revoked'){b.hidden=false; b.textContent='Live updates were turned off for this view. Reload the page to reconnect.';}
+  else b.hidden=true;
+}
+
+function renderChips(el,list,sel,onPick){
+  function chip(label,val){return h('button',{type:'button',class:'chip'+(sel===val?' on':''),'aria-pressed':String(sel===val),onclick:function(){onPick(val)}},label)}
+  el.replaceChildren.apply(el,[chip('All categories','')].concat(list.map(function(c){return chip(c,c)})));
+}
+function loadingOrEmpty(msg){
+  if(!state.loaded.items) return h('p',{class:'empty',text:state.noDb?'No live data in this view.':'Loading inventory…'});
+  return h('p',{class:'empty',text:msg});
+}
+
+/* ---------- stepper ---------- */
+function stepper(o){
+  var min=o.min==null?0:o.min;
+  var input=h('input',{type:'number',inputmode:'numeric',min:min,max:o.max,value:o.value,'aria-label':o.label,'data-focus':o.focus});
+  function set(v){
+    v=Math.round(Number(v)); if(!isFinite(v)) return;
+    v=Math.max(min,v); if(o.max!=null) v=Math.min(o.max,v);
+    if(String(v)!==input.value) input.value=v;
+    o.onChange(v);
+  }
+  var dec=h('button',{type:'button','aria-label':'Decrease '+o.label,onclick:function(){set((Number(input.value)||0)-1)}},'−');
+  var inc=h('button',{type:'button','aria-label':'Increase '+o.label,onclick:function(){set((Number(input.value)||0)+1)}},'+');
+  input.addEventListener(o.live?'input':'change',function(){if(input.value==='') return; set(input.value)});
+  return {el:h('div',{class:'stepper'+(o.small?' sm':'')},dec,input,inc),input:input};
+}
+
+/* ====================== DONORS ====================== */
+function renderNeeded(){
+  var all=eff(), st=state.need, c=countLevels(all), lede=$('#needLede');
+  if(!state.loaded.items) lede.textContent=state.noDb?'Live inventory is not available in this view.':'Loading the warehouse inventory…';
+  else if(!all.length) lede.textContent='No items are listed yet. Check back soon.';
+  else lede.textContent=plural(c.urgent,'item')+' '+(c.urgent===1?'is':'are')+' urgent and '+c.needed+' more '+(c.needed===1?'is':'are')+' running low. This list updates as the warehouse counts its stock.';
+
+  var drop=$('#dropBody'); drop.replaceChildren();
+  var txt=state.settings&&state.settings.dropoff?String(state.settings.dropoff).split('\n').filter(function(x){return x.trim()}):[];
+  if(txt.length) txt.forEach(function(l){drop.append(h('p',{text:l}))});
+  else drop.append(h('p',{class:'meta',text:state.loaded.settings?'Drop-off details have not been added yet.':'Loading…'}));
+
+  renderChips($('#needChips'),cats(all),st.cat,function(v){st.cat=v;st.more={urgent:40,needed:40};render()});
+  var box=$('#needLists'); box.replaceChildren();
+  if(!all.length){box.append(loadingOrEmpty('Nothing to show yet.')); return;}
+
+  var match=matcher(st.q,st.cat), by={urgent:[],needed:[],full:[]};
+  all.filter(match).forEach(function(it){var l=level(it); if(by[l]) by[l].push(it)});
+  ['urgent','needed'].forEach(function(l){by[l].sort(function(a,b){return ratio(a)-ratio(b)||a.name.localeCompare(b.name)})});
+  by.full.sort(function(a,b){return a.name.localeCompare(b.name)});
+
+  box.append(needSection('urgent','Urgent','Almost out. These help the most.',by.urgent));
+  box.append(needSection('needed','Needed','Running low.',by.needed));
+  var hold=h('details',{class:'hold'},
+    h('summary',null,'Please hold off on these',h('span',{class:'count meta',text:by.full.length+' items, we have plenty'})),
+    by.full.length?h('ul',{class:'list hold-grid'},by.full.map(function(it){return h('li',null,it.name)})):h('p',{class:'meta',text:'Nothing matches right now.'}));
+  box.append(hold);
+}
+function needSection(lv,title,sub,list){
+  var st=state.need, sec=h('section',{class:'need-sec c-'+lv});
+  sec.append(h('h2',{class:'sec-h'},title,h('span',{class:'count',text:list.length})));
+  sec.append(h('p',{class:'meta sec-sub',text:sub}));
+  if(!list.length){sec.append(h('p',{class:'empty',text:'Nothing in this group matches right now.'})); return sec;}
+  var ul=h('ul',{class:'list'});
+  list.slice(0,st.more[lv]).forEach(function(it){
+    var pct=Math.max(0,Math.min(100,ratio(it)*100));
+    ul.append(h('li',{class:'need-row'},
+      h('div',null,h('div',{class:'need-name',text:it.name}),h('div',{class:'meta',text:it.category})),
+      h('div',null,
+        h('div',{class:'meter',role:'img','aria-label':fmt(it.qty)+' of '+fmt(it.par)+' '+it.unit+' on hand'},h('i',{style:{width:pct+'%'}})),
+        h('div',{class:'meter-text',text:fmt(it.qty)+' on hand · goal '+fmt(it.par)+' '+it.unit}))));
+  });
+  sec.append(ul);
+  if(list.length>st.more[lv]){
+    sec.append(h('button',{type:'button',class:'btn ghost',style:{marginTop:'14px'},onclick:function(){st.more[lv]+=40;render()}},'Show '+Math.min(40,list.length-st.more[lv])+' more'));
+  }
+  return sec;
+}
+
+/* ====================== PANTRIES ====================== */
+function setCart(id,v){if(v<=0) cart.delete(id); else cart.set(id,v); render()}
+function renderRequest(){
+  var r=state.req, all=eff(), by=state.byId;
+  var sel=$('#pantrySel'), sig=state.pantries.map(function(p){return p.id+':'+p.name}).join('|');
+  if(sel.dataset.sig!==sig){
+    sel.dataset.sig=sig;
+    sel.replaceChildren.apply(sel,[h('option',{value:''},state.pantries.length?'Choose your pantry…':(state.loaded.pantries?'No pantries added yet':'Loading…'))]
+      .concat(state.pantries.map(function(p){return h('option',{value:p.id},p.name)})));
+  }
+  if(state.loaded.pantries&&r.pantry&&!state.pantries.some(function(p){return p.id===r.pantry})) r.pantry='';
+  sel.value=r.pantry;
+
+  if(state.loaded.items){
+    Array.from(cart.keys()).forEach(function(id){
+      var it=by.get(id), have=it?Math.max(0,Math.round(num(draft.has(id)?draft.get(id):it.qty))):0;
+      if(!it||have<=0) cart.delete(id); else if(cart.get(id)>have) cart.set(id,have);
+    });
+  }
+
+  var mine=state.requests.filter(function(x){return x.pantryId===r.pantry}).sort(function(a,b){return String(b.createdAt).localeCompare(String(a.createdAt))});
+  $('#myReqsSum').textContent=r.pantry?'Your requests ('+mine.length+')':'Your requests';
+  var mb=$('#myReqsBody'); mb.replaceChildren();
+  if(!r.pantry) mb.append(h('p',{class:'meta',text:'Choose your pantry to see its requests.'}));
+  else if(!mine.length) mb.append(h('p',{class:'meta',text:'No requests yet.'}));
+  else mine.forEach(function(x){
+    var lines=x.lines||[], total=lines.reduce(function(s,l){return s+num(l.qty)},0);
+    mb.append(h('div',{class:'mini-req'},
+      h('div',{class:'top'},h('strong',null,'Sent '+fmtDay(x.createdAt)),h('span',{class:'st st-'+x.status,text:ST_LABEL[x.status]||x.status})),
+      h('div',{class:'meta',text:plural(lines.length,'item')+', '+fmt(total)+' total'+(x.pickup?' · pickup '+fmtDate(x.pickup):'')}),
+      h('div',{class:'meta',text:lines.slice(0,4).map(function(l){return l.name}).join(', ')+(lines.length>4?' and '+(lines.length-4)+' more':'')})));
+  });
+
+  renderChips($('#reqChips'),cats(all),r.cat,function(v){r.cat=v;r.limit=80;render()});
+  var box=$('#pickList'); box.replaceChildren();
+  var list=all.filter(matcher(r.q,r.cat)); if(r.stock) list=list.filter(function(it){return it.qty>0});
+  list.sort(function(a,b){return a.category.localeCompare(b.category)||a.name.localeCompare(b.name)});
+  if(!list.length) box.append(loadingOrEmpty(all.length?'No items match. Try a different search or turn off In stock only.':'Nothing is listed yet.'));
+  var cur=null, ul=null;
+  list.slice(0,r.limit).forEach(function(it){
+    if(it.category!==cur){cur=it.category; box.append(h('h3',{class:'cat-h',text:cur})); ul=h('ul',{class:'list'}); box.append(ul);}
+    var q=Math.round(it.qty), inCart=cart.get(it.id)||0, l=level(it), ctl;
+    if(q<=0) ctl=h('span',{class:'meta',text:'Out of stock'});
+    else if(!inCart) ctl=h('button',{type:'button',class:'btn small',onclick:function(){setCart(it.id,1)},'aria-label':'Add '+it.name},'Add');
+    else ctl=stepper({value:inCart,min:0,max:q,label:it.name,focus:'c-'+it.id,onChange:function(v){setCart(it.id,v)}}).el;
+    var tag=l==='full'?h('span',{class:'tag plenty',text:'Plenty'}):(l==='urgent'||l==='needed')?h('span',{class:'tag limited',text:'Limited'}):null;
+    ul.append(h('li',{class:'pick-row'},
+      h('div',null,h('div',{class:'pick-name',text:it.name}),h('div',{class:'meta'},fmt(q)+' '+it.unit+' available',tag)),ctl));
+  });
+  if(list.length>r.limit) box.append(h('button',{type:'button',class:'btn ghost',style:{marginTop:'16px'},onclick:function(){r.limit+=80;render()}},'Show '+Math.min(80,list.length-r.limit)+' more'));
+
+  var cl=$('#cartLines'); cl.replaceChildren();
+  var lines=Array.from(cart.entries()).map(function(e){return {it:by.get(e[0]),q:e[1]}}).filter(function(x){return x.it});
+  if(!lines.length) cl.append(h('p',{class:'empty',text:'Nothing added yet. Tap Add on any item and it will show up here.'}));
+  else{
+    var cu=h('ul',{class:'list'});
+    lines.forEach(function(x){
+      var have=Math.round(num(draft.has(x.it.id)?draft.get(x.it.id):x.it.qty));
+      cu.append(h('li',{class:'cart-line'},
+        h('div',{class:'cl-name'},x.it.name,h('span',{class:'meta',text:fmt(have)+' '+x.it.unit+' available'})),
+        stepper({value:x.q,min:0,max:have,label:x.it.name,focus:'cl-'+x.it.id,small:true,onChange:function(v){setCart(x.it.id,v)}}).el,
+        h('button',{type:'button',class:'x','aria-label':'Remove '+x.it.name,onclick:function(){setCart(x.it.id,0)}},'×')));
+    });
+    cl.append(cu);
+  }
+  var n=lines.length;
+  $('#submitReq').disabled=!n||!r.pantry||busy.has('submit');
+  $('#submitHint').textContent=!r.pantry?'Choose your pantry above to send a request.':!n?'':plural(n,'item')+' in this request.';
+  var onPhone=state.view==='request';
+  $('#cartBar').classList.toggle('on',onPhone);
+  document.body.classList.toggle('has-cartbar',onPhone&&window.matchMedia('(max-width:860px)').matches);
+  $('#cartBarText').textContent=plural(n,'item')+' in your request';
+  $('#cart').classList.toggle('open',r.sheet);
+}
+async function submitRequest(){
+  var r=state.req, p=state.pantries.find(function(x){return x.id===r.pantry});
+  if(!p){toast('Choose your pantry first.');return;}
+  var lines=Array.from(cart.entries()).map(function(e){var it=state.byId.get(e[0]); return it?{id:it.id,name:it.name,unit:it.unit,qty:e[1]}:null}).filter(Boolean);
+  if(!lines.length){toast('Add at least one item.');return;}
+  if(!db) return;
+  busy.add('submit'); render();
+  try{
+    await db.collection('requests').add({pantryId:p.id,pantryName:p.name,status:'submitted',createdAt:new Date().toISOString(),
+      pickup:$('#pickup').value||'',note:$('#note').value.trim(),lines:lines});
+    cart.clear(); $('#note').value=''; $('#pickup').value=''; r.sheet=false;
+    toast('Request sent. The warehouse will confirm it.');
+  }catch(e){toast(errMsg(e))}
+  busy.delete('submit'); render();
+}
+
+/* ====================== WAREHOUSE ====================== */
+function setQty(id,v){
+  v=Math.max(0,Math.round(num(v)));
+  draft.set(id,v); refreshRow(id);
+  clearTimeout(timers.get(id));
+  timers.set(id,setTimeout(function(){flushQty(id)},500));
+}
+async function flushQty(id){
+  var v=draft.get(id); if(v==null||!db) return;
+  try{await enqueue('items/'+id,function(){return db.doc('items/'+id).update({qty:v,updatedAt:Date.now()})}); if(draft.get(id)===v) draft.delete(id);}
+  catch(e){draft.delete(id); toast(errMsg(e)); renderSoon();}
+}
+function refreshRow(id){
+  var it=state.byId.get(id), els=rowEls.get(id); if(!it) return;
+  var q=draft.has(id)?draft.get(id):it.qty;
+  if(els){
+    if(els.input.value!==String(q)) els.input.value=q;
+    var lv=level(Object.assign({},it,{qty:q}));
+    els.badge.className='lv lv-'+lv; els.badge.textContent=LV_LABEL[lv];
+  }
+  renderStats(eff());
+}
+function renderStats(all){
+  var c=countLevels(all), wh=state.wh, box=$('#stats'), tiles=[];
+  LEVELS.forEach(function(l){
+    tiles.push(h('button',{type:'button',class:'stat c-'+l+(wh.level===l?' on':''),'aria-pressed':String(wh.level===l),onclick:function(){wh.level=wh.level===l?'':l;wh.tab='inv';wh.limit=100;render()}},
+      h('span',{class:'n',text:c[l]}),h('span',{class:'l',text:LV_LABEL[l]+' items'})));
+  });
+  tiles.push(h('button',{type:'button',class:'stat brandc',onclick:function(){wh.tab='req';wh.reqFilter='submitted';render()}},
+    h('span',{class:'n',text:newCount()}),h('span',{class:'l',text:'New requests'})));
+  box.replaceChildren.apply(box,tiles);
+}
+function renderWarehouse(){
+  var all=eff(), wh=state.wh;
+  renderStats(all);
+  $$('.subtabs button').forEach(function(b){b.classList.toggle('on',b.dataset.sub===wh.tab)});
+  var n=newCount(); $('#subReq').textContent=n?'Requests ('+n+' new)':'Requests';
+  $('#wh-inv').hidden=wh.tab!=='inv'; $('#wh-req').hidden=wh.tab!=='req'; $('#wh-set').hidden=wh.tab!=='set';
+  if(wh.tab==='inv') renderInv(all); else if(wh.tab==='req') renderWhRequests(); else renderSettings();
+}
+function renderInv(all){
+  var wh=state.wh;
+  var cs=cats(all), sel=$('#invCat'), sig=cs.join('|');
+  if(sel.dataset.sig!==sig){
+    sel.dataset.sig=sig;
+    sel.replaceChildren.apply(sel,[h('option',{value:''},'All categories')].concat(cs.map(function(c){return h('option',{value:c},c)})));
+    $('#catList').replaceChildren.apply($('#catList'),cs.map(function(c){return h('option',{value:c})}));
+  }
+  sel.value=wh.cat;
+  var list=all.filter(matcher(wh.q,wh.cat)); if(wh.level) list=list.filter(function(it){return level(it)===wh.level});
+  var order={urgent:0,needed:1,stocked:2,full:3};
+  list.sort(function(a,b){
+    if(wh.sort==='name') return a.name.localeCompare(b.name);
+    if(wh.sort==='expiry'){
+      var da=daysUntil(a.expires), db2=daysUntil(b.expires);
+      if(da==null&&db2==null) return a.name.localeCompare(b.name);
+      if(da==null) return 1; if(db2==null) return -1; return da-db2||a.name.localeCompare(b.name);
+    }
+    return order[level(a)]-order[level(b)]||ratio(a)-ratio(b)||a.name.localeCompare(b.name);
+  });
+  $('#invMeta').textContent=state.loaded.items?('Showing '+Math.min(list.length,wh.limit)+' of '+list.length+(list.length===all.length?'':' matching')+' items'+(wh.level?' · filtered to '+LV_LABEL[wh.level].toLowerCase():'')):'';
+  var ul=$('#invList'); ul.replaceChildren(); rowEls.clear();
+  if(!list.length){
+    ul.append(h('li',{class:'empty'},!state.loaded.items?(state.noDb?'No live data in this view.':'Loading inventory…'):all.length?'No items match these filters.':'No items yet. Use Add item to enter the first one.'));
+  }
+  list.slice(0,wh.limit).forEach(function(it){ul.append(invRow(it))});
+  var more=$('#invMore'); more.replaceChildren();
+  if(list.length>wh.limit) more.append(h('button',{type:'button',class:'btn ghost',style:{marginTop:'16px'},onclick:function(){wh.limit+=100;render()}},'Show '+Math.min(100,list.length-wh.limit)+' more'));
+}
+function invRow(it){
+  var lv=level(it), ex=expInfo(it.expires), pinned=it.pin&&LEVELS.indexOf(it.pin)>=0;
+  var badge=h('span',{class:'lv lv-'+lv,text:LV_LABEL[lv]});
+  var st=stepper({value:it.qty,min:0,label:it.name+' on hand',focus:'q-'+it.id,live:true,onChange:function(v){setQty(it.id,v)}});
+  rowEls.set(it.id,{input:st.input,badge:badge});
+  return h('li',{class:'inv-row'},
+    h('div',{class:'inv-main'},h('div',{class:'inv-name',text:it.name}),
+      h('div',{class:'meta'},it.category+' · counted in '+it.unit+' · goal '+fmt(it.par),ex?h('span',{class:'exp '+ex.cls},' · '+ex.text):null)),
+    h('div',{class:'inv-lv'},badge,pinned?h('span',{class:'pinned',text:'pinned by staff'}):null),
+    h('div',{class:'inv-step'},st.el),
+    h('button',{type:'button',class:'btn ghost small inv-edit',onclick:function(){openItem(it.id)}},'Edit'));
+}
+
+/* requests (warehouse) */
+var OPEN=['submitted','approved','packed'];
+function renderWhRequests(){
+  var wh=state.wh, all=state.requests;
+  var defs=[['open','Open'],['submitted','New'],['approved','Approved'],['packed','Packed'],['closed','Closed']];
+  function inF(r,f){return f==='open'?OPEN.indexOf(r.status)>=0:f==='closed'?OPEN.indexOf(r.status)<0:r.status===f}
+  var fb=$('#reqFilters');
+  fb.replaceChildren.apply(fb,defs.map(function(d){
+    var n=all.filter(function(r){return inF(r,d[0])}).length;
+    return h('button',{type:'button',class:'chip'+(wh.reqFilter===d[0]?' on':''),'aria-pressed':String(wh.reqFilter===d[0]),onclick:function(){wh.reqFilter=d[0];render()}},d[1]+' ('+n+')');
+  }));
+  var list=all.filter(function(r){return inF(r,wh.reqFilter)});
+  var asc=(wh.reqFilter==='open'||wh.reqFilter==='submitted'||wh.reqFilter==='approved'||wh.reqFilter==='packed');
+  list.sort(function(a,b){var c=String(a.createdAt).localeCompare(String(b.createdAt)); return asc?c:-c});
+  var box=$('#whReqList'); box.replaceChildren();
+  if(!list.length){box.append(h('p',{class:'empty',text:state.loaded.requests?'No requests in this view.':'Loading requests…'})); return;}
+  list.forEach(function(r){box.append(reqCard(r))});
+}
+function reqCard(r){
+  var lines=r.lines||[], open=r.status==='submitted'||r.status==='approved';
+  var ul=h('ul',{class:'list req-lines'});
+  lines.forEach(function(l){
+    var it=state.byId.get(l.id), have=it?Math.round(num(it.qty)):null, short=open&&have!=null&&have<num(l.qty);
+    ul.append(h('li',null,h('span',null,fmt(l.qty)+' '+(l.unit||'')+' · '+l.name),
+      open&&have!=null?h('span',{class:'stk'+(short?' short':''),text:short?'only '+fmt(have)+' in stock':fmt(have)+' in stock'}):null));
+  });
+  var actions=h('div',{class:'actions'});
+  function act(label,cls,fn){actions.append(h('button',{type:'button',class:'btn small '+cls,disabled:busy.has(r.id),onclick:fn},label))}
+  if(r.status==='submitted'){act('Approve','',function(){setStatus(r,'approved','Request approved.')}); act('Decline','danger',function(){setStatus(r,'declined','Request declined.')});}
+  else if(r.status==='approved'){act('Mark packed and deduct stock','',function(){packRequest(r)});}
+  else if(r.status==='packed'){act('Mark picked up','',function(){setStatus(r,'pickedup','Marked as picked up.')});}
+  return h('article',{class:'req-card'},
+    h('div',{class:'top'},
+      h('div',null,h('h3',{text:r.pantryName||'Unknown pantry'}),
+        h('div',{class:'meta',text:'Requested '+fmtDay(r.createdAt)+' · pickup '+(r.pickup?fmtDate(r.pickup):'any day')+' · '+plural(lines.length,'item')})),
+      h('span',{class:'st st-'+r.status,text:ST_LABEL[r.status]||r.status})),
+    r.note?h('div',{class:'req-note',text:r.note}):null, ul, actions.childNodes.length?actions:null);
+}
+async function setStatus(r,status,msg){
+  if(!db||busy.has(r.id)) return; busy.add(r.id); render();
+  try{await enqueue('requests/'+r.id,function(){var o={status:status}; o[status+'At']=new Date().toISOString(); return db.doc('requests/'+r.id).update(o)}); toast(msg);}
+  catch(e){toast(errMsg(e))}
+  busy.delete(r.id); render();
+}
+async function packRequest(r){
+  if(!db||busy.has(r.id)) return; busy.add(r.id); render();
+  var shortOn=[];
+  try{
+    for(var i=0;i<(r.lines||[]).length;i++){
+      var l=r.lines[i], it=state.byId.get(l.id); if(!it) continue;
+      var have=num(it.qty); if(have<num(l.qty)) shortOn.push(it.name);
+      await enqueue('items/'+it.id,function(){return db.doc('items/'+it.id).update({qty:Math.max(0,have-num(l.qty)),updatedAt:Date.now()})});
+    }
+    await enqueue('requests/'+r.id,function(){return db.doc('requests/'+r.id).update({status:'packed',packedAt:new Date().toISOString()})});
+    toast(shortOn.length?'Packed. Stock ran short on: '+shortOn.slice(0,3).join(', ')+(shortOn.length>3?' and more':'')+'.':'Packed. Inventory updated.');
+  }catch(e){toast(errMsg(e))}
+  busy.delete(r.id); render();
+}
+
+/* settings */
+var dropDirty=false, armedPantry='';
+function renderSettings(){
+  var ta=$('#dropText');
+  if(!dropDirty&&document.activeElement!==ta) ta.value=state.settings&&state.settings.dropoff?state.settings.dropoff:'';
+  var ul=$('#pantryList'); ul.replaceChildren();
+  if(!state.pantries.length) ul.append(h('li',{class:'empty',text:state.loaded.pantries?'No pantries yet. Add the first one below.':'Loading…'}));
+  state.pantries.forEach(function(p){
+    var armed=armedPantry===p.id;
+    ul.append(h('li',{class:'p-row'},
+      h('div',null,h('strong',{text:p.name}),p.contact?h('div',{class:'meta',text:p.contact}):null),
+      h('button',{type:'button',class:'btn small danger',onclick:function(){
+        if(!armed){armedPantry=p.id;render();return;}
+        armedPantry=''; db&&enqueue('pantries/'+p.id,function(){return db.doc('pantries/'+p.id).delete()}).then(function(){toast('Pantry removed.')},function(e){toast(errMsg(e))});
+      }},armed?'Tap again to remove':'Remove')));
+  });
+}
+
+/* item dialog */
+var editingId=null, removeArmed=false;
+function openItem(id){
+  var it=id?state.byId.get(id):null; editingId=it?id:null; removeArmed=false;
+  $('#dlgTitle').textContent=it?'Edit item':'Add item';
+  $('#fName').value=it?it.name:''; $('#fCat').value=it?it.category:(state.wh.cat||'');
+  $('#fUnit').value=it?it.unit:'cases'; $('#fQty').value=it?(draft.has(id)?draft.get(id):it.qty):0;
+  $('#fPar').value=it?it.par:100; $('#fExp').value=it?it.expires:''; $('#fPin').value=it?it.pin:'';
+  var rm=$('#dlgRemove'); rm.hidden=!it; rm.textContent='Remove item';
+  $('#itemDlg').showModal();
+  $('#fName').focus();
+}
+async function saveItem(ev){
+  ev.preventDefault();
+  var data={name:$('#fName').value.trim(),category:$('#fCat').value.trim()||'Other',unit:$('#fUnit').value.trim()||'units',
+    qty:Math.max(0,Math.round(num($('#fQty').value))),par:Math.max(1,Math.round(num($('#fPar').value))||1),
+    expires:$('#fExp').value||'',pin:$('#fPin').value,updatedAt:Date.now()};
+  if(!data.name){toast('Give the item a name.');$('#fName').focus();return;}
+  if(!db) return;
+  var btn=$('#dlgSave'); btn.disabled=true;
+  try{
+    if(editingId){var id=editingId; draft.delete(id); await enqueue('items/'+id,function(){return db.doc('items/'+id).update(data)});}
+    else await db.collection('items').add(data);
+    $('#itemDlg').close(); toast('Item saved.');
+  }catch(e){toast(errMsg(e))}
+  btn.disabled=false;
+}
+async function removeItem(){
+  var rm=$('#dlgRemove');
+  if(!removeArmed){removeArmed=true; rm.textContent='Tap again to remove'; return;}
+  if(!db||!editingId) return; var id=editingId;
+  try{draft.delete(id); await enqueue('items/'+id,function(){return db.doc('items/'+id).delete()}); $('#itemDlg').close(); toast('Item removed.');}
+  catch(e){toast(errMsg(e))}
+}
+
+/* ---------- events ---------- */
+var VIEWS=['needed','request','warehouse'];
+function allowed(v){var r=window.__role;return v==='needed'||(v==='request'&&(r==='staff'||r==='pantry'))||(v==='warehouse'&&r==='staff')}
+function showFromHash(){
+  var v=location.hash.slice(1); state.view=(VIEWS.indexOf(v)>=0&&allowed(v))?v:'needed';
+  state.req.sheet=false; window.scrollTo(0,0); render();
+}
+window.addEventListener('hashchange',showFromHash);
+window.__roleChanged=showFromHash;
+$$('.tabs button').forEach(function(b){b.addEventListener('click',function(){
+  if(location.hash.slice(1)===b.dataset.view){showFromHash();} else location.hash=b.dataset.view;
+})});
+$('#needQ').addEventListener('input',function(e){state.need.q=e.target.value;state.need.more={urgent:40,needed:40};render()});
+$('#reqQ').addEventListener('input',function(e){state.req.q=e.target.value;state.req.limit=80;render()});
+$('#reqStock').addEventListener('change',function(e){state.req.stock=e.target.checked;state.req.limit=80;render()});
+$('#pantrySel').addEventListener('change',function(e){state.req.pantry=e.target.value;try{localStorage.setItem('psh-pantry',e.target.value)}catch(_){} render()});
+$('#cartOpen').addEventListener('click',function(){state.req.sheet=true;render()});
+$('#cartClose').addEventListener('click',function(){state.req.sheet=false;render()});
+$('#submitReq').addEventListener('click',submitRequest);
+$('#invQ').addEventListener('input',function(e){state.wh.q=e.target.value;state.wh.limit=100;render()});
+$('#invCat').addEventListener('change',function(e){state.wh.cat=e.target.value;state.wh.limit=100;render()});
+$('#invSort').addEventListener('change',function(e){state.wh.sort=e.target.value;render()});
+$('#addItem').addEventListener('click',function(){openItem(null)});
+$$('.subtabs button').forEach(function(b){b.addEventListener('click',function(){state.wh.tab=b.dataset.sub;render()})});
+$('#itemForm').addEventListener('submit',saveItem);
+$('#dlgCancel').addEventListener('click',function(){$('#itemDlg').close()});
+$('#dlgRemove').addEventListener('click',removeItem);
+$('#dropText').addEventListener('input',function(){dropDirty=true});
+$('#dropSave').addEventListener('click',async function(){
+  if(!db) return;
+  try{await db.doc('settings/site').set({dropoff:$('#dropText').value.trim()}); dropDirty=false; toast('Drop-off details saved.');}
+  catch(e){toast(errMsg(e))}
+});
+$('#pantryForm').addEventListener('submit',async function(ev){
+  ev.preventDefault(); var name=$('#pName').value.trim();
+  if(!name){toast('Enter the pantry name.');return;} if(!db) return;
+  try{await db.collection('pantries').add({name:name,contact:$('#pContact').value.trim()}); $('#pName').value=''; $('#pContact').value=''; toast('Pantry added.');}
+  catch(e){toast(errMsg(e))}
+});
+
+/* ---------- boot ---------- */
+showFromHash();
+(async function(){
+  db=await window.__fbReady;
+  if(!db){state.noDb=true; render(); return;}
+  slowTimer=setTimeout(function(){state.slow=true;render()},10000);
+  function sub(name,apply){
+    db.collection(name).onSnapshot(function(snap){
+      apply(snap); state.loaded[name]=true;
+      if(name==='items'){clearTimeout(slowTimer); state.slow=false;}
+      renderSoon();
+    },function(err){
+      state.loaded[name]=true; state.err=(err&&err.code)||'unavailable'; if(name==='items'){clearTimeout(slowTimer);}
+      renderSoon();
+    });
+  }
+  sub('items',function(s){state.items=s.docs.map(function(d){return norm(d.id,d.data())}); state.byId=new Map(state.items.map(function(i){return [i.id,i]}));});
+  sub('pantries',function(s){state.pantries=s.docs.map(function(d){return Object.assign({id:d.id},d.data())}).sort(function(a,b){return String(a.name).localeCompare(String(b.name))});});
+  sub('requests',function(s){state.requests=s.docs.map(function(d){return Object.assign({id:d.id},d.data())});});
+  sub('settings',function(s){var d=s.docs.find(function(x){return x.id==='site'}); state.settings=d?d.data():null;});
+})();
+})();
+</script>
+
+<script type="module">
+import cfg from './firebase-config.js';
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {initializeFirestore,collection,doc,onSnapshot,addDoc,setDoc,updateDoc,deleteDoc,getDoc,query,where,writeBatch} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+const bar=document.getElementById('authbar');
+const SEED=[["Canned green beans", "Canned Vegetables", "cans", 40, 300, "2027-08-15"], ["Canned corn", "Canned Vegetables", "cans", 520, 300, "2027-09-01"], ["Diced tomatoes", "Canned Vegetables", "cans", 210, 250, "2027-05-20"], ["Canned peas", "Canned Vegetables", "cans", 95, 200, "2027-03-10"], ["Canned carrots", "Canned Vegetables", "cans", 30, 150, "2027-06-30"], ["Canned peaches", "Canned Fruit", "cans", 180, 200, "2027-04-12"], ["Applesauce cups", "Canned Fruit", "packs", 25, 120, "2026-11-28"], ["Canned pears", "Canned Fruit", "cans", 400, 180, "2027-07-07"], ["Fruit cocktail", "Canned Fruit", "cans", 88, 150, "2027-02-18"], ["Canned tuna", "Protein", "cans", 35, 400, "2028-01-15"], ["Peanut butter (16 oz)", "Protein", "jars", 60, 250, "2027-10-05"], ["Black beans", "Protein", "cans", 330, 300, "2027-12-01"], ["Canned chicken", "Protein", "cans", 15, 200, "2027-11-20"], ["Dried lentils (1 lb)", "Protein", "bags", 140, 100, "2028-03-01"], ["Pinto beans", "Protein", "cans", 210, 220, "2027-09-18"], ["Spaghetti (1 lb)", "Grains & Pasta", "boxes", 260, 300, "2028-02-01"], ["White rice (5 lb)", "Grains & Pasta", "bags", 45, 180, "2028-05-01"], ["Macaroni (1 lb)", "Grains & Pasta", "boxes", 700, 300, "2027-12-15"], ["Egg noodles", "Grains & Pasta", "bags", 70, 120, "2027-08-08"], ["Brown rice (2 lb)", "Grains & Pasta", "bags", 12, 100, "2027-06-01"], ["Oatmeal packets", "Breakfast", "boxes", 85, 150, "2027-03-30"], ["Cold cereal", "Breakfast", "boxes", 20, 200, "2026-12-10"], ["Shelf-stable milk", "Breakfast", "cartons", 130, 160, "2027-02-02"], ["Pancake mix", "Breakfast", "boxes", 260, 90, "2027-05-05"], ["Chicken noodle soup", "Soups & Meals", "cans", 310, 300, "2027-10-10"], ["Beef stew", "Soups & Meals", "cans", 55, 150, "2027-07-22"], ["Boxed mac & cheese", "Soups & Meals", "boxes", 480, 250, "2027-04-04"], ["Chili with beans", "Soups & Meals", "cans", 18, 160, "2027-09-09"], ["Tomato soup", "Soups & Meals", "cans", 190, 200, "2026-11-30"], ["Crackers", "Snacks & Drinks", "boxes", 90, 150, "2027-01-25"], ["Juice boxes", "Snacks & Drinks", "packs", 330, 140, "2027-03-03"], ["Granola bars", "Snacks & Drinks", "boxes", 42, 160, "2027-02-14"], ["Pretzels", "Snacks & Drinks", "bags", 110, 100, "2027-01-05"], ["Diapers size 4", "Hygiene & Baby", "packs", 8, 80, ""], ["Diapers size 5", "Hygiene & Baby", "packs", 30, 80, ""], ["Baby formula", "Hygiene & Baby", "cans", 14, 60, "2027-01-20"], ["Toilet paper (4-pack)", "Hygiene & Baby", "packs", 150, 120, ""], ["Bar soap", "Hygiene & Baby", "bars", 400, 150, ""], ["Toothpaste", "Hygiene & Baby", "tubes", 60, 140, ""], ["Feminine hygiene pads", "Hygiene & Baby", "packs", 22, 100, "", "urgent"], ["Baby wipes", "Hygiene & Baby", "packs", 75, 90, ""], ["Shampoo", "Hygiene & Baby", "bottles", 48, 80, ""]];
+if(!cfg||!cfg.apiKey||String(cfg.apiKey).startsWith('PASTE')){
+  bar.textContent='Firebase isn’t configured yet. Fill in firebase-config.js (see README).';window.__fbResolve(null);
+}else{
+  const app=initializeApp(cfg),auth=getAuth(app),fs=initializeFirestore(app,{ignoreUndefinedProperties:true});
+  let profile=null;const subs=new Set();
+  const isStaff=()=>profile&&profile.role==='staff';
+  function attach(s){
+    if(s.unsub){s.unsub();s.unsub=null}
+    const pub=s.c==='items'||s.c==='settings';
+    if(!pub&&!(profile&&(profile.role==='staff'||profile.role==='pantry'))){setTimeout(()=>s.ok({docs:[]}),0);return}
+    let q=collection(fs,s.c);
+    if(profile&&profile.role==='pantry'&&s.c==='requests')q=query(q,where('pantryId','==',profile.pantryId||'none'));
+    s.unsub=onSnapshot(q,s.ok,s.err);
+  }
+  window.__fbResolve({
+    collection:c=>({
+      onSnapshot:(ok,err)=>{const s={c,ok,err:err||(()=>{})};subs.add(s);attach(s);return()=>{subs.delete(s);if(s.unsub)s.unsub()}},
+      add:d=>addDoc(collection(fs,c),d).then(r=>({id:r.id}))}),
+    doc:p=>{const [c,id]=p.split('/'),r=doc(fs,c,id);return{set:d=>setDoc(r,d),update:d=>updateDoc(r,d),delete:()=>deleteDoc(r)}}
+  });
+  function drawBar(){
+    const u=auth.currentUser;bar.textContent='';
+    if(!u){
+      bar.innerHTML='<form style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center"><span>Staff &amp; pantry sign-in:</span><input type="email" placeholder="email" required autocomplete="username"><input type="password" placeholder="password" required autocomplete="current-password"><button>Sign in</button><span class="le"></span></form>';
+      const f=bar.querySelector('form');
+      f.onsubmit=async e=>{e.preventDefault();const i=f.querySelectorAll('input');try{await signInWithEmailAndPassword(auth,i[0].value,i[1].value)}catch(x){f.querySelector('.le').textContent='Sign-in failed.'}};
+    }else{
+      const sp=document.createElement('span');sp.textContent='Signed in as '+u.email+' ('+(profile?profile.role:'no role assigned yet')+') ';bar.append(sp);
+      const b=document.createElement('button');b.textContent='Sign out';b.onclick=()=>signOut(auth);bar.append(b);
+      if(isStaff()){const s=document.createElement('button');s.textContent='Load sample data';s.style.marginLeft='8px';
+        s.onclick=async()=>{if(!confirm('Add the sample items and pantries to the database?'))return;const w=writeBatch(fs);
+          SEED.forEach((r,i)=>{const o={name:r[0],category:r[1],unit:r[2],qty:r[3],par:r[4],expires:r[5]};if(r[6])o.pin=r[6];w.set(doc(fs,'items','i'+(i+1)),o)});
+          ['Grace Church Pantry','Eastside Community Pantry','Riverside Senior Center','St. Mary’s Outreach'].forEach((n,i)=>w.set(doc(fs,'pantries','p'+(i+1)),{name:n,contact:''}));
+          await w.commit();alert('Sample data added.')};bar.append(s)}
+    }
+  }
+  onAuthStateChanged(auth,async u=>{profile=null;
+    if(u){try{const s=await getDoc(doc(fs,'users',u.uid));profile=s.exists()?s.data():null}catch(e){}}
+    window.__role=profile?profile.role:null;if(window.__roleChanged)window.__roleChanged();
+    drawBar();subs.forEach(attach)});
+  drawBar();
+}
+</script>
+</body></html>
