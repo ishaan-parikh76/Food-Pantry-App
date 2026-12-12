@@ -256,6 +256,7 @@ dialog::backdrop{background:var(--scrim)}
   .brand-name{font-size:24px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{body *{visibility:hidden}#bulkSummary,#bulkSummary *{visibility:visible}#bulkSummary{position:absolute;left:0;top:0;width:100%}.no-print{display:none!important}}
 </style>
 
 <header class="bar col">
@@ -326,6 +327,7 @@ dialog::backdrop{background:var(--scrim)}
     <div class="subtabs" role="group" aria-label="Warehouse sections">
       <button type="button" data-sub="inv">Inventory</button>
       <button type="button" data-sub="req" id="subReq">Requests</button>
+      <button type="button" data-sub="bulk">Bulk order</button>
       <button type="button" data-sub="set">Settings</button>
     </div>
 
@@ -347,6 +349,16 @@ dialog::backdrop{background:var(--scrim)}
       <div id="whReqList"></div>
     </div>
 
+    <div id="wh-bulk" hidden>
+      <p class="meta" style="margin:16px 0 10px">Build one large order for a pantry, including the warehouse’s own pantry. Placing it deducts every item from stock in one step.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:14px">
+        <div><label for="bkPantry">Give to</label><select id="bkPantry" class="field"></select></div>
+        <div><label for="bkQ">Find items</label><input id="bkQ" class="field" type="search" placeholder="Name, category or location" autocomplete="off" data-focus="bkQ"></div>
+      </div>
+      <div id="bulkSummary"></div>
+      <ul id="bulkList" class="list"></ul>
+      <div id="bulkMore"></div>
+    </div>
     <div id="wh-set" hidden>
       <div class="settings-grid">
         <section>
@@ -719,8 +731,8 @@ function renderWarehouse(){
   renderStats(all);
   $$('.subtabs button').forEach(function(b){b.classList.toggle('on',b.dataset.sub===wh.tab)});
   var n=newCount(); $('#subReq').textContent=n?'Requests ('+n+' new)':'Requests';
-  $('#wh-inv').hidden=wh.tab!=='inv'; $('#wh-req').hidden=wh.tab!=='req'; $('#wh-set').hidden=wh.tab!=='set';
-  if(wh.tab==='inv') renderInv(all); else if(wh.tab==='req') renderWhRequests(); else renderSettings();
+  $('#wh-inv').hidden=wh.tab!=='inv'; $('#wh-req').hidden=wh.tab!=='req'; $('#wh-set').hidden=wh.tab!=='set'; $('#wh-bulk').hidden=wh.tab!=='bulk';
+  if(wh.tab==='inv') renderInv(all); else if(wh.tab==='req') renderWhRequests(); else if(wh.tab==='bulk') renderBulk(); else renderSettings();
 }
 function renderInv(all){
   var wh=state.wh;
@@ -827,6 +839,60 @@ async function packRequest(r){
   }catch(e){toast(errMsg(e))}
   busy.delete(r.id); render();
 }
+
+/* bulk order */
+var bulk={q:'',pantry:'',note:'',lines:new Map(),limit:60,armed:false,busy:false};
+function locCmp(a,b){var la=locText(a),lb=locText(b); if(!la&&!lb) return a.name.localeCompare(b.name); if(!la) return 1; if(!lb) return -1; var o={numeric:true};
+  return (a.bay||'').localeCompare(b.bay||'',undefined,o)||(a.rack||'').localeCompare(b.rack||'',undefined,o)||(a.tier||'').localeCompare(b.tier||'',undefined,o)||a.name.localeCompare(b.name)}
+function renderBulk(){
+  var sel=$('#bkPantry'); sel.replaceChildren.apply(sel,[h('option',{value:''},'Choose a pantry…')].concat(state.pantries.map(function(p){return h('option',{value:p.id},p.name)}))); sel.value=bulk.pantry;
+  if(document.activeElement!==$('#bkQ')) $('#bkQ').value=bulk.q;
+  var all=eff(), picked=[];
+  bulk.lines.forEach(function(q,id){var it=state.byId.get(id); if(it) picked.push({it:it,q:q})});
+  var box=$('#bulkSummary'); box.replaceChildren();
+  if(picked.length){
+    var units=picked.reduce(function(t,x){return t+x.q},0), p=state.pantries.find(function(x){return x.id===bulk.pantry});
+    var ul=h('ul',{class:'list'});
+    picked.sort(function(a,b){return locCmp(a.it,b.it)}).forEach(function(x){ul.append(h('li',{style:{padding:'6px 0',borderBottom:'1px solid var(--line)'}},fmt(x.q)+' '+x.it.unit+' · '+x.it.name+(locText(x.it)?'   📍 '+locText(x.it):'')))});
+    box.append(h('div',{style:{border:'2px solid var(--ink)',padding:'12px',marginBottom:'14px'}},
+      h('div',{style:{fontWeight:'700',fontSize:'18px'},text:'Order for '+(p?p.name:'(choose a pantry)')+': '+plural(picked.length,'item')+', '+fmt(units)+' units'}),
+      ul,
+      h('input',{class:'field no-print',placeholder:'Note (optional)',value:bulk.note,'aria-label':'Order note',style:{marginTop:'10px'},oninput:function(e){bulk.note=e.target.value}}),
+      h('div',{class:'no-print',style:{marginTop:'10px',display:'flex',gap:'8px',flexWrap:'wrap'}},
+        h('button',{type:'button',class:'btn small ghost',onclick:function(){window.print()}},'Print pick list'),
+        h('button',{type:'button',class:'btn small ghost',onclick:function(){bulk.lines.clear();bulk.armed=false;render()}},'Clear'),
+        h('button',{type:'button',class:'btn small'+(bulk.armed?' danger':''),disabled:bulk.busy,onclick:function(){if(!bulk.armed){bulk.armed=true;render()}else placeBulk()}},bulk.armed?'Confirm: deduct stock now':'Place order and deduct stock'))));
+  }
+  var list=all.filter(matcher(bulk.q,'')).filter(function(it){return it.qty>0}).sort(function(a,b){return a.name.localeCompare(b.name)});
+  var ul2=$('#bulkList'); ul2.replaceChildren();
+  if(!list.length) ul2.append(h('li',{class:'empty'},state.loaded.items?'No items match.':'Loading inventory…'));
+  list.slice(0,bulk.limit).forEach(function(it){
+    var st=stepper({value:bulk.lines.get(it.id)||0,min:0,max:it.qty,label:it.name+' to include',focus:'b-'+it.id,small:true,onChange:function(v){if(v>0) bulk.lines.set(it.id,v); else bulk.lines.delete(it.id); bulk.armed=false; renderSoon()}});
+    ul2.append(h('li',{class:'pick-row'},h('div',null,h('div',{class:'pick-name',text:it.name}),h('div',{class:'meta'},fmt(it.qty)+' '+it.unit+' available'+(locText(it)?' · 📍 '+locText(it):''))),st.el));
+  });
+  var more=$('#bulkMore'); more.replaceChildren();
+  if(list.length>bulk.limit) more.append(h('button',{type:'button',class:'btn ghost',onclick:function(){bulk.limit+=60;render()}},'Show more ('+(list.length-bulk.limit)+' left)'));
+}
+async function placeBulk(){
+  if(!db||bulk.busy) return;
+  var p=state.pantries.find(function(x){return x.id===bulk.pantry});
+  if(!p){toast('Choose which pantry this order is for.');bulk.armed=false;render();return}
+  var lines=[], ops=[], bad=[];
+  bulk.lines.forEach(function(q,id){var it=state.byId.get(id); if(!it) return; var have=num(it.qty);
+    if(q>have){bad.push(it.name);return}
+    lines.push({id:it.id,name:it.name,unit:it.unit,qty:q}); ops.push({path:'items/'+it.id,data:{qty:have-q,updatedAt:Date.now()}})});
+  if(bad.length){toast('Not enough stock for: '+bad.slice(0,3).join(', ')+(bad.length>3?' and more':'')+'. Lower those amounts.');bulk.armed=false;render();return}
+  if(!lines.length){toast('Add at least one item.');return}
+  if(!db.batch){toast('Bulk orders need the Firebase version.');return}
+  if(ops.length>400){toast('That order is too big for one step (400 items max). Split it in two.');return}
+  var now=new Date().toISOString();
+  ops.push({add:'requests',data:{pantryId:p.id,pantryName:p.name,status:'packed',source:'bulk',createdAt:now,packedAt:now,note:bulk.note.trim(),pickup:'',lines:lines}});
+  bulk.busy=true; render();
+  try{await db.batch(ops); bulk.lines.clear(); bulk.note=''; bulk.armed=false; toast('Order placed for '+p.name+'. Stock updated.')}catch(e){toast(errMsg(e))}
+  bulk.busy=false; render();
+}
+$('#bkPantry').addEventListener('change',function(e){bulk.pantry=e.target.value;bulk.armed=false;render()});
+$('#bkQ').addEventListener('input',function(e){bulk.q=e.target.value;bulk.limit=60;render()});
 
 /* settings */
 var dropDirty=false, armedPantry='';
@@ -971,6 +1037,7 @@ if(!cfg||!cfg.apiKey||String(cfg.apiKey).startsWith('PASTE')){
     collection:c=>({
       onSnapshot:(ok,err)=>{const s={c,ok,err:err||(()=>{})};subs.add(s);attach(s);return()=>{subs.delete(s);if(s.unsub)s.unsub()}},
       add:d=>addDoc(collection(fs,c),d).then(r=>({id:r.id}))}),
+    batch:async ops=>{const w=writeBatch(fs);ops.forEach(o=>{if(o.add)w.set(doc(collection(fs,o.add)),o.data);else{const [c,id]=o.path.split('/');w.update(doc(fs,c,id),o.data)}});await w.commit()},
     doc:p=>{const [c,id]=p.split('/'),r=doc(fs,c,id);return{set:d=>setDoc(r,d),update:d=>updateDoc(r,d),delete:()=>deleteDoc(r)}}
   });
   function drawBar(){
