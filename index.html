@@ -1,6 +1,6 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <script>window.__fbReady=new Promise(function(r){window.__fbResolve=r});</script>
-<div id="authbar" style="background:#fff3d1;color:#5a4300;font:14px system-ui,sans-serif;padding:8px 14px;text-align:center">Loading…</div>
+<div id="authbar" style="background:#DCEBF7;color:#0F3552;font:14px system-ui,sans-serif;padding:8px 14px;text-align:center">Loading…</div>
 <title>Pantry Supply Hub</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap">
@@ -9,23 +9,23 @@
 :root{
   --font-display:"Barlow Condensed","Arial Narrow","Roboto Condensed",system-ui,sans-serif;
   --font-body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --bg:#ECF0EE; --surface:#FFFFFF; --surface-2:#F3F6F4;
-  --ink:#15211E; --ink-2:#4B5C57;
-  --line:#D3DBD8; --line-strong:#8FA09A;
-  --brand:#1F3A5F; --brand-ink:#FFFFFF;
+  --bg:#E8F1F8; --surface:#FFFFFF; --surface-2:#F1F6FB;
+  --ink:#10202D; --ink-2:#456073;
+  --line:#CBDCE9; --line-strong:#7F9DB5;
+  --brand:#1D6FA5; --brand-ink:#FFFFFF;
   --urgent:#B3261E; --urgent-bg:#FBE7E5;
   --needed:#8A5700; --needed-bg:#FBF0D3;
   --stocked:#1E6A42; --stocked-bg:#DEF2E6;
   --full:#43586F; --full-bg:#E4EBF3;
   --danger:#B3261E;
-  --scrim:rgba(10,20,17,.55);
+  --scrim:rgba(8,22,36,.55);
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#0E1614; --surface:#16221F; --surface-2:#1C2B27;
-    --ink:#E7EFEC; --ink-2:#9FB2AB;
-    --line:#2B3C37; --line-strong:#5F746D;
-    --brand:#A9C7F5; --brand-ink:#0D1B2F;
+    --bg:#0B1722; --surface:#132434; --surface-2:#192E41;
+    --ink:#E5EFF8; --ink-2:#9CB5CA;
+    --line:#27405A; --line-strong:#5D7F9C;
+    --brand:#8CC3EE; --brand-ink:#0A1B2B;
     --urgent:#FF9A92; --urgent-bg:#3B1E1C;
     --needed:#F4C969; --needed-bg:#3A2D10;
     --stocked:#86D9A8; --stocked-bg:#143222;
@@ -35,10 +35,10 @@
   }
 }
 :root[data-theme="dark"]{
-  --bg:#0E1614; --surface:#16221F; --surface-2:#1C2B27;
-  --ink:#E7EFEC; --ink-2:#9FB2AB;
-  --line:#2B3C37; --line-strong:#5F746D;
-  --brand:#A9C7F5; --brand-ink:#0D1B2F;
+  --bg:#0B1722; --surface:#132434; --surface-2:#192E41;
+  --ink:#E5EFF8; --ink-2:#9CB5CA;
+  --line:#27405A; --line-strong:#5D7F9C;
+  --brand:#8CC3EE; --brand-ink:#0A1B2B;
   --urgent:#FF9A92; --urgent-bg:#3B1E1C;
   --needed:#F4C969; --needed-bg:#3A2D10;
   --stocked:#86D9A8; --stocked-bg:#143222;
@@ -72,6 +72,8 @@ h2{font:700 26px/1.1 var(--font-display)}
 .brand{display:flex;flex-direction:column;gap:2px;min-width:0}
 .brand-name{font:700 28px/1 var(--font-display);text-transform:uppercase;letter-spacing:.05em}
 .brand-sub{font-size:13px;color:var(--ink-2)}
+.brand-logo{display:block;height:64px;width:auto;max-width:100%}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .brand-logo{background:#fff;padding:6px 10px;border-radius:8px}}
 .tabs{display:flex}
 .tabs button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:7px 16px 8px;min-height:48px;background:var(--surface);border:2px solid var(--ink);margin-left:-2px;cursor:pointer;position:relative;text-align:left}
 .tabs button:first-child{margin-left:0}
@@ -254,13 +256,14 @@ dialog::backdrop{background:var(--scrim)}
   .t-for{display:none}
   .t-name{font-size:17px;letter-spacing:.03em}
   .brand-name{font-size:24px}
+  .brand-logo{height:52px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media print{body *{visibility:hidden}#bulkSummary,#bulkSummary *{visibility:visible}#bulkSummary{position:absolute;left:0;top:0;width:100%}.no-print{display:none!important}}
 </style>
 
 <header class="bar col">
-  <div class="brand"><span class="brand-name">Pantry Supply Hub</span><span class="brand-sub">Food bank warehouse</span></div>
+  <div class="brand"><img class="brand-logo" src="logo.png" alt="The Food Bank Network of Somerset County" width="293" height="126"><span class="brand-sub">Pantry Supply Hub · warehouse</span></div>
   <nav class="tabs" aria-label="Choose a screen">
     <button type="button" data-view="needed"><span class="t-name">Most needed</span><span class="t-for">For donors</span></button>
     <button type="button" data-view="request"><span class="t-name">Pantry request</span><span class="t-for">For partner pantries</span></button>
