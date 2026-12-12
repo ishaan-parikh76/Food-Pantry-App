@@ -334,7 +334,7 @@ dialog::backdrop{background:var(--scrim)}
         <div class="grow"><label for="invQ">Search</label><input id="invQ" class="field" type="search" placeholder="Search items or categories" autocomplete="off"></div>
         <div class="sel"><label for="invCat">Category</label><select id="invCat" class="field"></select></div>
         <div class="sel"><label for="invSort">Sort by</label><select id="invSort" class="field">
-          <option value="priority">Most urgent first</option><option value="name">Name A to Z</option><option value="expiry">Expiring soonest</option></select></div>
+          <option value="priority">Most urgent first</option><option value="name">Name A to Z</option><option value="expiry">Expiring soonest</option><option value="location">Warehouse location</option></select></div>
         <button type="button" class="btn" id="addItem">Add item</button>
       </div>
       <p class="meta" id="invMeta" style="margin-top:12px"></p>
@@ -386,6 +386,7 @@ dialog::backdrop{background:var(--scrim)}
       <div><label for="fQty">On hand now</label><input id="fQty" class="field" type="number" min="0" inputmode="numeric"></div>
       <div><label for="fPar">Goal on hand</label><input id="fPar" class="field" type="number" min="1" inputmode="numeric"></div>
       <div><label for="fExp">Best by date (optional)</label><input id="fExp" class="field" type="date"></div>
+      <div class="full"><label>Warehouse location (optional)</label><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"><input id="fBay" class="field" placeholder="Bay #" aria-label="Bay number" autocomplete="off"><input id="fRack" class="field" placeholder="Rack #" aria-label="Rack number" autocomplete="off"><input id="fTier" class="field" placeholder="Tier #" aria-label="Tier number" autocomplete="off"></div></div>
       <div><label for="fPin">Need level</label><select id="fPin" class="field"><option value="">Automatic from counts</option><option value="urgent">Urgent</option><option value="needed">Needed</option><option value="stocked">Stocked</option><option value="full">Not needed</option></select></div>
     </div>
     <div class="dlg-foot">
@@ -442,7 +443,7 @@ function expInfo(iso){
 }
 function norm(id,d){
   return {id:id,name:String(d.name||'Unnamed item'),category:String(d.category||'Other'),unit:String(d.unit||'units'),
-    qty:Math.max(0,num(d.qty)),par:Math.max(1,num(d.par)||1),expires:d.expires||'',pin:d.pin||''};
+    qty:Math.max(0,num(d.qty)),par:Math.max(1,num(d.par)||1),expires:d.expires||'',pin:d.pin||'',bay:String(d.bay||'').trim(),rack:String(d.rack||'').trim(),tier:String(d.tier||'').trim()};
 }
 
 /* ---------- state ---------- */
@@ -458,9 +459,10 @@ try{state.req.pantry=localStorage.getItem('psh-pantry')||''}catch(e){}
 
 function eff(){return state.items.map(function(it){return draft.has(it.id)?Object.assign({},it,{qty:draft.get(it.id)}):it})}
 function cats(list){var s={}; list.forEach(function(it){s[it.category]=1}); return Object.keys(s).sort(function(a,b){return a.localeCompare(b)})}
+function locText(it){var p=[]; if(it.bay)p.push('Bay '+it.bay); if(it.rack)p.push('Rack '+it.rack); if(it.tier)p.push('Tier '+it.tier); return p.join(' · ')}
 function matcher(q,cat){
   q=(q||'').trim().toLowerCase();
-  return function(it){return (!cat||it.category===cat)&&(!q||it.name.toLowerCase().indexOf(q)>=0||it.category.toLowerCase().indexOf(q)>=0)};
+  return function(it){return (!cat||it.category===cat)&&(!q||it.name.toLowerCase().indexOf(q)>=0||it.category.toLowerCase().indexOf(q)>=0||locText(it).toLowerCase().indexOf(q)>=0)};
 }
 function countLevels(list){var c={urgent:0,needed:0,stocked:0,full:0}; list.forEach(function(it){c[level(it)]++}); return c}
 function newCount(){return state.requests.filter(function(r){return r.status==='submitted'}).length}
@@ -733,6 +735,11 @@ function renderInv(all){
   var order={urgent:0,needed:1,stocked:2,full:3};
   list.sort(function(a,b){
     if(wh.sort==='name') return a.name.localeCompare(b.name);
+    if(wh.sort==='location'){
+      var la=locText(a), lb=locText(b);
+      if(!la&&!lb) return a.name.localeCompare(b.name); if(!la) return 1; if(!lb) return -1;
+      return (a.bay||'').localeCompare(b.bay||'',undefined,{numeric:true})||(a.rack||'').localeCompare(b.rack||'',undefined,{numeric:true})||(a.tier||'').localeCompare(b.tier||'',undefined,{numeric:true})||a.name.localeCompare(b.name);
+    }
     if(wh.sort==='expiry'){
       var da=daysUntil(a.expires), db2=daysUntil(b.expires);
       if(da==null&&db2==null) return a.name.localeCompare(b.name);
@@ -756,7 +763,7 @@ function invRow(it){
   rowEls.set(it.id,{input:st.input,badge:badge});
   return h('li',{class:'inv-row'},
     h('div',{class:'inv-main'},h('div',{class:'inv-name',text:it.name}),
-      h('div',{class:'meta'},it.category+' · counted in '+it.unit+' · goal '+fmt(it.par),ex?h('span',{class:'exp '+ex.cls},' · '+ex.text):null)),
+      h('div',{class:'meta'},it.category+' · counted in '+it.unit+' · goal '+fmt(it.par),ex?h('span',{class:'exp '+ex.cls},' · '+ex.text):null,locText(it)?h('span',{text:' · 📍 '+locText(it)}):null)),
     h('div',{class:'inv-lv'},badge,pinned?h('span',{class:'pinned',text:'pinned by staff'}):null),
     h('div',{class:'inv-step'},st.el),
     h('button',{type:'button',class:'btn ghost small inv-edit',onclick:function(){openItem(it.id)}},'Edit'));
@@ -785,7 +792,7 @@ function reqCard(r){
   var ul=h('ul',{class:'list req-lines'});
   lines.forEach(function(l){
     var it=state.byId.get(l.id), have=it?Math.round(num(it.qty)):null, short=open&&have!=null&&have<num(l.qty);
-    ul.append(h('li',null,h('span',null,fmt(l.qty)+' '+(l.unit||'')+' · '+l.name),
+    ul.append(h('li',null,h('span',null,fmt(l.qty)+' '+(l.unit||'')+' · '+l.name+(it&&open&&locText(it)?' · 📍 '+locText(it):'')),
       open&&have!=null?h('span',{class:'stk'+(short?' short':''),text:short?'only '+fmt(have)+' in stock':fmt(have)+' in stock'}):null));
   });
   var actions=h('div',{class:'actions'});
@@ -847,6 +854,7 @@ function openItem(id){
   $('#fName').value=it?it.name:''; $('#fCat').value=it?it.category:(state.wh.cat||'');
   $('#fUnit').value=it?it.unit:'cases'; $('#fQty').value=it?(draft.has(id)?draft.get(id):it.qty):0;
   $('#fPar').value=it?it.par:100; $('#fExp').value=it?it.expires:''; $('#fPin').value=it?it.pin:'';
+  $('#fBay').value=it?it.bay:''; $('#fRack').value=it?it.rack:''; $('#fTier').value=it?it.tier:'';
   var rm=$('#dlgRemove'); rm.hidden=!it; rm.textContent='Remove item';
   $('#itemDlg').showModal();
   $('#fName').focus();
@@ -855,7 +863,7 @@ async function saveItem(ev){
   ev.preventDefault();
   var data={name:$('#fName').value.trim(),category:$('#fCat').value.trim()||'Other',unit:$('#fUnit').value.trim()||'units',
     qty:Math.max(0,Math.round(num($('#fQty').value))),par:Math.max(1,Math.round(num($('#fPar').value))||1),
-    expires:$('#fExp').value||'',pin:$('#fPin').value,updatedAt:Date.now()};
+    expires:$('#fExp').value||'',pin:$('#fPin').value,bay:$('#fBay').value.trim(),rack:$('#fRack').value.trim(),tier:$('#fTier').value.trim(),updatedAt:Date.now()};
   if(!data.name){toast('Give the item a name.');$('#fName').focus();return;}
   if(!db) return;
   var btn=$('#dlgSave'); btn.disabled=true;
@@ -976,7 +984,7 @@ if(!cfg||!cfg.apiKey||String(cfg.apiKey).startsWith('PASTE')){
       const b=document.createElement('button');b.textContent='Sign out';b.onclick=()=>signOut(auth);bar.append(b);
       if(isStaff()){const s=document.createElement('button');s.textContent='Load sample data';s.style.marginLeft='8px';
         s.onclick=async()=>{if(!confirm('Add the sample items and pantries to the database?'))return;const w=writeBatch(fs);
-          SEED.forEach((r,i)=>{const o={name:r[0],category:r[1],unit:r[2],qty:r[3],par:r[4],expires:r[5]};if(r[6])o.pin=r[6];w.set(doc(fs,'items','i'+(i+1)),o)});
+          SEED.forEach((r,i)=>{const o={name:r[0],category:r[1],unit:r[2],qty:r[3],par:r[4],expires:r[5]};if(r[6])o.pin=r[6];o.bay=String(['Canned Vegetables','Canned Fruit','Protein','Grains & Pasta','Breakfast','Soups & Meals','Snacks & Drinks','Hygiene & Baby'].indexOf(r[1])+1);o.rack=String(i%4+1);o.tier=String(i%3+1);w.set(doc(fs,'items','i'+(i+1)),o)});
           ['Grace Church Pantry','Eastside Community Pantry','Riverside Senior Center','St. Mary’s Outreach'].forEach((n,i)=>w.set(doc(fs,'pantries','p'+(i+1)),{name:n,contact:''}));
           await w.commit();alert('Sample data added.')};bar.append(s)}
     }
