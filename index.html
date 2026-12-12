@@ -273,6 +273,23 @@ dialog::backdrop{background:var(--scrim)}
 <div id="banner" class="banner col" role="status" hidden></div>
 
 <main class="col">
+  <!-- SIGN IN -->
+  <section id="v-signin" class="view" hidden>
+    <div style="max-width:440px;margin:36px auto;padding:0 4px">
+      <h1 style="font-size:clamp(32px,6vw,44px)">Sign in</h1>
+      <p class="meta" style="margin:10px 0 22px">For warehouse staff and partner pantries. Donors don’t need to sign in.</p>
+      <form id="siForm" style="display:grid;gap:12px" novalidate>
+        <div><label for="siEmail">Email</label><input id="siEmail" class="field" type="email" autocomplete="username" required></div>
+        <div><label for="siPw">Password</label><input id="siPw" class="field" type="password" autocomplete="current-password" required></div>
+        <p id="siMsg" class="meta" role="alert" style="min-height:1.4em"></p>
+        <button type="submit" class="btn" id="siBtn">Sign in</button>
+        <button type="button" class="btn ghost" id="siForgot">Forgot your password?</button>
+      </form>
+      <div id="siWho" hidden></div>
+      <p style="margin-top:22px"><a href="#needed">← Back to what we need most</a></p>
+    </div>
+  </section>
+
   <!-- DONORS -->
   <section id="v-needed" class="view" hidden>
     <div class="needgrid">
@@ -514,6 +531,7 @@ function render(){
     renderHeader();
     if(state.view==='needed') renderNeeded();
     else if(state.view==='request') renderRequest();
+    else if(state.view==='signin'){}
     else renderWarehouse();
   });
 }
@@ -524,7 +542,7 @@ function renderHeader(){
     b.hidden=!allowed(b.dataset.view);
     if(b.dataset.view===state.view) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
   });
-  ['needed','request','warehouse'].forEach(function(v){$('#v-'+v).hidden=(v!==state.view)});
+  ['needed','request','warehouse','signin'].forEach(function(v){$('#v-'+v).hidden=(v!==state.view)});
   var n=newCount(), c=$('#newCount'); c.hidden=!n; c.textContent=n;
   var b=$('#banner');
   if(state.noDb){b.hidden=false; b.textContent='Couldn’t connect to the database. Check firebase-config.js and the setup steps in the README.';}
@@ -952,8 +970,8 @@ async function removeItem(){
 }
 
 /* ---------- events ---------- */
-var VIEWS=['needed','request','warehouse'];
-function allowed(v){var r=window.__role;return v==='needed'||(v==='request'&&(r==='staff'||r==='pantry'))||(v==='warehouse'&&r==='staff')}
+var VIEWS=['needed','request','warehouse','signin'];
+function allowed(v){var r=window.__role;return v==='needed'||v==='signin'||(v==='request'&&(r==='staff'||r==='pantry'))||(v==='warehouse'&&r==='staff')}
 function showFromHash(){
   var v=location.hash.slice(1); state.view=(VIEWS.indexOf(v)>=0&&allowed(v))?v:'needed';
   state.req.sheet=false; window.scrollTo(0,0); render();
@@ -1018,12 +1036,13 @@ showFromHash();
 <script type="module">
 import cfg from './firebase-config.js';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,sendPasswordResetEmail} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {initializeFirestore,collection,doc,onSnapshot,addDoc,setDoc,updateDoc,deleteDoc,getDoc,query,where,writeBatch} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 const bar=document.getElementById('authbar');
 const SEED=[["Canned green beans", "Canned Vegetables", "cans", 40, 300, "2027-08-15"], ["Canned corn", "Canned Vegetables", "cans", 520, 300, "2027-09-01"], ["Diced tomatoes", "Canned Vegetables", "cans", 210, 250, "2027-05-20"], ["Canned peas", "Canned Vegetables", "cans", 95, 200, "2027-03-10"], ["Canned carrots", "Canned Vegetables", "cans", 30, 150, "2027-06-30"], ["Canned peaches", "Canned Fruit", "cans", 180, 200, "2027-04-12"], ["Applesauce cups", "Canned Fruit", "packs", 25, 120, "2026-11-28"], ["Canned pears", "Canned Fruit", "cans", 400, 180, "2027-07-07"], ["Fruit cocktail", "Canned Fruit", "cans", 88, 150, "2027-02-18"], ["Canned tuna", "Protein", "cans", 35, 400, "2028-01-15"], ["Peanut butter (16 oz)", "Protein", "jars", 60, 250, "2027-10-05"], ["Black beans", "Protein", "cans", 330, 300, "2027-12-01"], ["Canned chicken", "Protein", "cans", 15, 200, "2027-11-20"], ["Dried lentils (1 lb)", "Protein", "bags", 140, 100, "2028-03-01"], ["Pinto beans", "Protein", "cans", 210, 220, "2027-09-18"], ["Spaghetti (1 lb)", "Grains & Pasta", "boxes", 260, 300, "2028-02-01"], ["White rice (5 lb)", "Grains & Pasta", "bags", 45, 180, "2028-05-01"], ["Macaroni (1 lb)", "Grains & Pasta", "boxes", 700, 300, "2027-12-15"], ["Egg noodles", "Grains & Pasta", "bags", 70, 120, "2027-08-08"], ["Brown rice (2 lb)", "Grains & Pasta", "bags", 12, 100, "2027-06-01"], ["Oatmeal packets", "Breakfast", "boxes", 85, 150, "2027-03-30"], ["Cold cereal", "Breakfast", "boxes", 20, 200, "2026-12-10"], ["Shelf-stable milk", "Breakfast", "cartons", 130, 160, "2027-02-02"], ["Pancake mix", "Breakfast", "boxes", 260, 90, "2027-05-05"], ["Chicken noodle soup", "Soups & Meals", "cans", 310, 300, "2027-10-10"], ["Beef stew", "Soups & Meals", "cans", 55, 150, "2027-07-22"], ["Boxed mac & cheese", "Soups & Meals", "boxes", 480, 250, "2027-04-04"], ["Chili with beans", "Soups & Meals", "cans", 18, 160, "2027-09-09"], ["Tomato soup", "Soups & Meals", "cans", 190, 200, "2026-11-30"], ["Crackers", "Snacks & Drinks", "boxes", 90, 150, "2027-01-25"], ["Juice boxes", "Snacks & Drinks", "packs", 330, 140, "2027-03-03"], ["Granola bars", "Snacks & Drinks", "boxes", 42, 160, "2027-02-14"], ["Pretzels", "Snacks & Drinks", "bags", 110, 100, "2027-01-05"], ["Diapers size 4", "Hygiene & Baby", "packs", 8, 80, ""], ["Diapers size 5", "Hygiene & Baby", "packs", 30, 80, ""], ["Baby formula", "Hygiene & Baby", "cans", 14, 60, "2027-01-20"], ["Toilet paper (4-pack)", "Hygiene & Baby", "packs", 150, 120, ""], ["Bar soap", "Hygiene & Baby", "bars", 400, 150, ""], ["Toothpaste", "Hygiene & Baby", "tubes", 60, 140, ""], ["Feminine hygiene pads", "Hygiene & Baby", "packs", 22, 100, "", "urgent"], ["Baby wipes", "Hygiene & Baby", "packs", 75, 90, ""], ["Shampoo", "Hygiene & Baby", "bottles", 48, 80, ""]];
 if(!cfg||!cfg.apiKey||String(cfg.apiKey).startsWith('PASTE')){
   bar.textContent='Firebase isn’t configured yet. Fill in firebase-config.js (see README).';window.__fbResolve(null);
+  document.getElementById('siForm').onsubmit=e=>{e.preventDefault();document.getElementById('siMsg').textContent='Sign-in isn’t available until Firebase is configured.'};
 }else{
   const app=initializeApp(cfg),auth=getAuth(app),fs=initializeFirestore(app,{ignoreUndefinedProperties:true});
   let profile=null;const subs=new Set();
@@ -1043,12 +1062,13 @@ if(!cfg||!cfg.apiKey||String(cfg.apiKey).startsWith('PASTE')){
     batch:async ops=>{const w=writeBatch(fs);ops.forEach(o=>{if(o.add)w.set(doc(collection(fs,o.add)),o.data);else{const [c,id]=o.path.split('/');w.update(doc(fs,c,id),o.data)}});await w.commit()},
     doc:p=>{const [c,id]=p.split('/'),r=doc(fs,c,id);return{set:d=>setDoc(r,d),update:d=>updateDoc(r,d),delete:()=>deleteDoc(r)}}
   });
+  const $i=id=>document.getElementById(id);
+  const home=()=>profile&&profile.role==='staff'?'warehouse':profile&&profile.role==='pantry'?'request':'needed';
   function drawBar(){
     const u=auth.currentUser;bar.textContent='';
     if(!u){
-      bar.innerHTML='<form style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center"><span>Staff &amp; pantry sign-in:</span><input type="email" placeholder="email" required autocomplete="username"><input type="password" placeholder="password" required autocomplete="current-password"><button>Sign in</button><span class="le"></span></form>';
-      const f=bar.querySelector('form');
-      f.onsubmit=async e=>{e.preventDefault();const i=f.querySelectorAll('input');try{await signInWithEmailAndPassword(auth,i[0].value,i[1].value)}catch(x){f.querySelector('.le').textContent='Sign-in failed.'}};
+      bar.append('Staff and partner pantries: ');
+      const a=document.createElement('a');a.href='#signin';a.textContent='Sign in';a.style.fontWeight='700';bar.append(a);
     }else{
       const sp=document.createElement('span');sp.textContent='Signed in as '+u.email+' ('+(profile?profile.role:'no role assigned yet')+') ';bar.append(sp);
       const b=document.createElement('button');b.textContent='Sign out';b.onclick=()=>signOut(auth);bar.append(b);
@@ -1058,10 +1078,26 @@ if(!cfg||!cfg.apiKey||String(cfg.apiKey).startsWith('PASTE')){
           ['Grace Church Pantry','Eastside Community Pantry','Riverside Senior Center','St. Mary’s Outreach'].forEach((n,i)=>w.set(doc(fs,'pantries','p'+(i+1)),{name:n,contact:''}));
           await w.commit();alert('Sample data added.')};bar.append(s)}
     }
+    const who=$i('siWho'),form=$i('siForm');who.textContent='';
+    form.hidden=!!u;who.hidden=!u;
+    if(u){
+      const m=document.createElement('p');m.textContent=profile?'You’re signed in as '+u.email+'.':'You’re signed in as '+u.email+', but this account hasn’t been given access yet. Ask the warehouse staff to set it up.';who.append(m);
+      if(profile){const c=document.createElement('a');c.href='#'+home();c.className='btn';c.textContent='Continue';c.style.marginTop='12px';who.append(c)}
+    }
   }
+  const SI_ERR={'auth/invalid-credential':'That email or password isn’t right.','auth/wrong-password':'That email or password isn’t right.','auth/user-not-found':'That email or password isn’t right.','auth/invalid-email':'Enter a valid email address.','auth/too-many-requests':'Too many attempts. Wait a few minutes or reset your password.','auth/network-request-failed':'Can’t reach the sign-in service. Check your connection.'};
+  $i('siForm').onsubmit=async e=>{e.preventDefault();const msg=$i('siMsg'),btn=$i('siBtn');msg.textContent='';btn.disabled=true;btn.textContent='Signing in…';
+    try{await signInWithEmailAndPassword(auth,$i('siEmail').value.trim(),$i('siPw').value);$i('siPw').value=''}
+    catch(x){msg.textContent=SI_ERR[x.code]||'Couldn’t sign in. Please try again.';$i('siPw').select()}
+    btn.disabled=false;btn.textContent='Sign in'};
+  $i('siForgot').onclick=async()=>{const msg=$i('siMsg'),em=$i('siEmail').value.trim();
+    if(!em){msg.textContent='Enter your email above first, then choose this again.';$i('siEmail').focus();return}
+    try{await sendPasswordResetEmail(auth,em)}catch(x){if(x.code==='auth/invalid-email'){msg.textContent='Enter a valid email address.';return}}
+    msg.textContent='If that email has an account, a password reset link is on its way.'};
   onAuthStateChanged(auth,async u=>{profile=null;
     if(u){try{const s=await getDoc(doc(fs,'users',u.uid));profile=s.exists()?s.data():null}catch(e){}}
-    window.__role=profile?profile.role:null;if(window.__roleChanged)window.__roleChanged();
+    window.__role=profile?profile.role:null;
+    if(u&&profile&&location.hash==='#signin')location.hash='#'+home();else if(window.__roleChanged)window.__roleChanged();
     drawBar();subs.forEach(attach)});
   drawBar();
 }
